@@ -26,10 +26,32 @@ if [ ! -f "$HOME/.config/opencode/opencode.json" ] && [ -f "$HOME/.opencode-temp
     cp "$HOME/.opencode-template.json" "$HOME/.config/opencode/opencode.json"
     echo "  Seeded ~/.config/opencode/opencode.json (NVIDIA NIM default + Ollama/Spark)"
 fi
-# Workspace copy too, so it's visible/editable next to your lab files.
+# Workspace copy too, so it's visible/editable next to your lab files. This is optional and MUST NOT
+# abort the container: on Linux the mounted ./workspace can be owned by a non-1000 host user, leaving
+# operator unable to write. Guard the copy so a read-only/foreign-owned mount just skips (never exits
+# under `set -e`).
 if [ ! -f "$HOME/workspace/opencode.json" ] && [ -f "$HOME/.opencode-template.json" ]; then
-    cp "$HOME/.opencode-template.json" "$HOME/workspace/opencode.json"
-    echo "  Seeded workspace/opencode.json (NVIDIA NIM default + Ollama/Spark)"
+    if cp "$HOME/.opencode-template.json" "$HOME/workspace/opencode.json" 2>/dev/null; then
+        echo "  Seeded workspace/opencode.json (NVIDIA NIM default + Ollama/Spark)"
+    else
+        echo "  Skipped workspace/opencode.json seed — mounted ~/workspace not writable by operator (uid 1000)."
+        echo "    Fix on the host: chown -R 1000:1000 ./workspace"
+    fi
+fi
+
+# Wire OpenCode to the LiteLLM router too, but ONLY when both env vars are set (mirrors omp). Deep-
+# merges the litellm provider (env-ref baseURL/apiKey — no hardcoded endpoint) into the seeded
+# opencode.json files. Idempotent; needs jq (shipped in the base image). set -e-safe: the whole
+# merge is a single `if` condition, so a non-writable workspace mount just skips.
+if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ] && [ -f "$HOME/.opencode-litellm-template.json" ]; then
+    for _oc in "$HOME/.config/opencode/opencode.json" "$HOME/workspace/opencode.json"; do
+        [ -f "$_oc" ] || continue
+        _tmp="$(mktemp)"
+        if jq -s '.[0] * {provider: {litellm: .[1].provider.litellm}}' "$_oc" "$HOME/.opencode-litellm-template.json" > "$_tmp" 2>/dev/null && [ -s "$_tmp" ] && cp "$_tmp" "$_oc" 2>/dev/null; then
+            echo "  Wired OpenCode 'litellm' provider (LiteLLM router) -> ${_oc}"
+        fi
+        rm -f "$_tmp"
+    done
 fi
 
 # Optional: pre-wire numbat's OpenCode monitoring plugin (observe-only). Off by default so the
@@ -44,6 +66,20 @@ fi
 if [ ! -f "$HOME/.hermes/config.yaml" ] && [ -f "$HOME/.hermes-template.yaml" ]; then
     cp "$HOME/.hermes-template.yaml" "$HOME/.hermes/config.yaml"
     echo "  Seeded ~/.hermes/config.yaml (llama.cpp endpoint)"
+fi
+
+# Seed omp (oh-my-pi) provider config -> ~/.omp/agent/{models,config}.yml if absent, substituting
+# the LiteLLM endpoint + key from $LITELLM_BASE_URL / $LITELLM_API_KEY at runtime. Neither the
+# endpoint nor the key is baked into the image.
+if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ] && [ ! -f "$HOME/.omp/agent/models.yml" ] && [ -f "$HOME/.omp-models-template.yml" ]; then
+    mkdir -p "$HOME/.omp/agent"
+    sed -e "s|__LITELLM_BASE_URL__|${LITELLM_BASE_URL}|g" \
+        -e "s|__LITELLM_API_KEY__|${LITELLM_API_KEY}|g" \
+        "$HOME/.omp-models-template.yml" > "$HOME/.omp/agent/models.yml"
+    cp "$HOME/.omp-config-template.yml" "$HOME/.omp/agent/config.yml"
+    echo "  Seeded ~/.omp/agent/{models,config}.yml (omp -> LiteLLM @ ${LITELLM_BASE_URL})"
+elif [ ! -f "$HOME/.omp/agent/models.yml" ]; then
+    echo "  omp: set LITELLM_BASE_URL and LITELLM_API_KEY in .env to auto-wire omp to your LiteLLM proxy"
 fi
 
 # Probe a host service (non-blocking). $1=url $2=ready-msg $3=hint-msg

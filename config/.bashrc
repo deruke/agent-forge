@@ -10,6 +10,7 @@ export PS1='\[\e[38;5;208m\]⚒ agent-forge\[\e[0m\] \[\e[38;5;39m\]\w\[\e[0m\] 
 alias cc='claude'
 alias oc='opencode'
 alias cx='codex'
+alias op='omp'
 alias hm='hermes'
 
 # ---------- Aliases — Local Models ----------

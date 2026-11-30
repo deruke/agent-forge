@@ -1,0 +1,5 @@
+# omp (oh-my-pi) default model role template.
+# entrypoint.sh seeds this to ~/.omp/agent/config.yml if absent. Points omp's default model at the
+# LiteLLM provider defined in omp-models.yml. Swap mid-session with the `/model` command.
+modelRoles:
+  default: litellm/claude-sonnet-4-20250514

@@ -11,7 +11,7 @@ independent, opt-in payloads you enable at build time, so you only carry what yo
 
 | Build | Adds | Use for |
 |-------|------|---------|
-| **base** (lean default, ~4.1 GB) | 3 AI agents (Claude/OpenCode/Codex), recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto), packet capture, dual-use forensics/RE (radare2/yara/binwalk/exiftool), the package age gate | A clean AI + recon workstation |
+| **base** (lean default, ~4.3 GB) | 4 AI agents (Claude/OpenCode/Codex/omp), recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto), packet capture, dual-use forensics/RE (radare2/yara/binwalk/exiftool), the package age gate | A clean AI + recon workstation |
 | **`INSTALL_HERMES`** | NousResearch Hermes agent wired to a local llama.cpp / llama-swap server | Local-model agent work |
 | **`INSTALL_REDTEAM`** | web exploitation, credential attacks, Active Directory, privesc | Offensive engagements |
 | **`INSTALL_BLUETEAM`** | memory/disk/timeline forensics, log/event analysis, malware analysis | DFIR / incident response |
@@ -34,6 +34,7 @@ docker compose exec forge bash
 claude "enumerate attack surface for 10.0.0.0/24"
 opencode "analyze this memory dump for IOCs"
 codex "write a Sigma rule for lateral movement via PsExec"
+omp "review this exploit script for bugs"
 ```
 
 ## AI Agents
@@ -43,9 +44,12 @@ codex "write a Sigma rule for lateral movement via PsExec"
 | Claude Code | `claude` | `cc` | Anthropic | always |
 | OpenCode | `opencode` | `oc` | Open Source (Ollama) | always |
 | Codex CLI | `codex` | `cx` | OpenAI | always |
+| oh-my-pi | `omp` | `op` | Open Source (multi-provider) | always |
 | Hermes Agent | `hermes` | `hm` | Local (llama.cpp / llama-swap) | opt-in (`INSTALL_HERMES=true`) |
 
-The three core agents ship in every build; Hermes is opt-in (it adds ~6 GB). All installed agents have access to every security tool in the container. Point an agent at a target, a log file, or a memory dump and let it work.
+The four core agents ship in every build; Hermes is opt-in (it adds ~6 GB). All installed agents have access to every security tool in the container. Point an agent at a target, a log file, or a memory dump and let it work.
+
+**omp** (oh-my-pi) is a newer coding agent with an IDE, debugger, and browser wired in, and it's model-agnostic. Both **omp and OpenCode** can be pointed at any OpenAI-compatible endpoint (a self-hosted [LiteLLM](#omp-and-opencode-via-litellm) proxy, a cloud gateway, whatever) with two env vars, so a team can run every agent through one managed model endpoint.
 
 ## Security model
 
@@ -177,7 +181,7 @@ dual-use) is the default; three **independent, opt-in build flags** layer on ext
 | `INSTALL_REDTEAM`  | `false` | offensive: web exploit, creds, AD, privesc | ~0.8 GB |
 | `INSTALL_BLUETEAM` | `false` | DFIR: memory/disk/timeline forensics, malware analysis | ~0.7 GB |
 
-The lean base is **~4.1 GB**; enabling Hermes roughly triples it (it provisions its own Python 3.11
+The lean base is **~4.3 GB**; enabling Hermes roughly triples it (it provisions its own Python 3.11
 + ffmpeg), which is why it's opt-in. The flags are independent — combine any subset (e.g. red **+** Hermes).
 
 ```bash
@@ -311,6 +315,29 @@ and `nvidia/llama-3.1-nemotron-nano-8b-v1` (fast/cheap). Browse 100+ models at b
 > Verify your key is valid for **inference**, not just the catalog: `/v1/models` is public and
 > returns 200 for anyone, so a 200 there proves nothing. A bad/expired key fails only at the first
 > `oc` run with `403 Forbidden: Authorization failed`. Mint a fresh key if you see that.
+
+### omp and OpenCode via LiteLLM
+
+Point `omp` and OpenCode at a [LiteLLM](https://docs.litellm.ai) proxy (or any OpenAI-compatible `/v1` endpoint) with two env vars. When **both** are set in `.env`, `entrypoint.sh` auto-wires both agents at container start; leave them blank and it skips them cleanly.
+
+```bash
+# in .env (LITELLM_BASE_URL must include the /v1 suffix)
+LITELLM_BASE_URL=https://your-litellm-host/v1
+LITELLM_API_KEY=sk-...
+```
+
+- **omp** → seeded to `~/.omp/agent/models.yml` (+ default model in `config.yml`). omp discovers the proxy's full model list live from `/v1/models`, so `omp` and `omp models litellm` show everything the router serves, with no per-model config.
+- **OpenCode** → a `litellm` provider is merged into `opencode.json`. OpenCode does **not** auto-discover, so the served models are listed explicitly in `config/opencode-litellm.json` (edit to add/remove models).
+
+Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. Change the default omp model in `config/omp-models.yml`; switch models per-run in either agent with `/model`.
+
+```bash
+# inside the container, once the keys are set
+omp                                             # defaults to the configured LiteLLM model
+opencode run --model litellm/<model> "..."      # pick a LiteLLM-served model
+```
+
+> **Heads-up (Claude via Bedrock):** routing an Anthropic model through a LiteLLM→Bedrock backend works from **omp**, but **OpenCode** can fail it with a Bedrock prompt-caching error (OpenCode's SDK sends `cache_control` blocks the route rejects). Use omp for Claude-over-LiteLLM, or pick a non-Claude model in OpenCode. Also note: the account behind the LiteLLM proxy needs the model enabled. For AWS Bedrock third-party models that means the `aws-marketplace:Subscribe`/`ViewSubscriptions` permissions on the role the proxy uses.
 
 ### Hermes + llama.cpp
 
@@ -516,13 +543,14 @@ the `INSTALL_HERMES` / `INSTALL_REDTEAM` / `INSTALL_BLUETEAM` build args.
 
 1. **go-builder** — Compiles Go recon tools (gobuster, ffuf, nuclei, httpx, subfinder, amass)
 2. **base** — Ubuntu 24.04 with system packages and runtimes
-3. **ai-agents** — Claude, OpenCode, Codex (always); Hermes if `INSTALL_HERMES=true`
+3. **ai-agents** — Claude, OpenCode, Codex, omp (always); Hermes if `INSTALL_HERMES=true`
 4. **base-tools** — Recon + dual-use (nmap, nikto, radare2, yara, binwalk, exiftool, Go binaries); red/blue payloads if their flags are set
 5. **final** — Non-root user setup, package age gate, workspace, entrypoint
 
-> **Image size note (measured):** the lean vanilla base is **4.14 GB**. The Hermes agent is the
-> single biggest payload (~6 GB — it provisions its own Python 3.11 + ffmpeg), which is why it's
-> opt-in; red adds ~0.8 GB and blue ~0.7 GB. Build only the flags you need.
+> **Image size note (measured):** the lean vanilla base is **~4.3 GB** (the omp agent adds ~285 MB
+> over the pre-omp 4.14 GB; amd64 runs a little smaller than arm64). The Hermes agent is the single
+> biggest payload (~6 GB, it provisions its own Python 3.11 + ffmpeg), which is why it's opt-in;
+> red adds ~0.8 GB and blue ~0.7 GB. Build only the flags you need.
 
 ### Versioning & Reproducibility
 

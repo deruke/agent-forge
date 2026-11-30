@@ -8,9 +8,10 @@
     ║       claude   — Claude Code    (Anthropic)                   ║
     ║       opencode — OpenCode       (Open Source)                 ║
     ║       codex    — Codex CLI      (OpenAI)                      ║
+    ║       omp      — oh-my-pi       (Open Source)                 ║
     ║                                                               ║
     ║     Quick Start:                                              ║
-    ║       cc / oc / cx       — agent aliases                      ║
+    ║       cc / oc / cx / op  — agent aliases                      ║
     ║       tmux               — terminal multiplexer               ║
     ║       nmap / nuclei      — recon & scanning                   ║
     ║       vol3 / chainsaw    — forensics & IR                     ║

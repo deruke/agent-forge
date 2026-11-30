@@ -88,7 +88,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------------------------
-# Stage 3: AI agents (Claude/OpenCode/Gemini/Codex always; Hermes opt-in)
+# Stage 3: AI agents (Claude/OpenCode/Codex/omp always; Hermes opt-in)
 # ------------------------------------------------------------------
 FROM base AS ai-agents
 
@@ -117,6 +117,16 @@ RUN npm install -g @openai/codex@0.139.0 \
 # OpenAI-compatible SDK — required for OpenCode + Ollama local model support
 RUN npm install -g @ai-sdk/openai-compatible@2.0.48 \
     && echo "AI SDK OpenAI-compatible provider installed"
+
+# oh-my-pi (omp) — "coding agent with the IDE wired in" (Stencil Labs; fork of Mario Zechner's Pi).
+# Force --binary: the default installer does `bun install -g` into /root/.bun (mode 700, root-only),
+# which the runtime `operator` user cannot read. The prebuilt release binary is self-contained
+# (bun-compiled single-file exe) and, via PI_INSTALL_DIR, lands in a world-readable dir already on
+# PATH. The installer smoke-tests the binary; `omp --version` fails the build if it can't start.
+# Unpinned (latest release), matching the Claude/OpenCode curl-installers above — bump deliberately.
+RUN curl -fsSL https://omp.sh/install | PI_INSTALL_DIR=/usr/local/bin sh -s -- --binary \
+    && omp --version \
+    && echo "oh-my-pi (omp) installed to /usr/local/bin/omp"
 
 # numbat — AI-agent detection & response (Perplexity, Apache-2.0). Single static Go binary,
 # preinstalled so students never download it. The OpenCode monitoring plugin (observe-only) is
@@ -276,6 +286,15 @@ COPY config/.bashrc      /home/operator/.bashrc
 COPY config/.tmux.conf   /home/operator/.tmux.conf
 COPY config/motd.txt     /etc/motd
 COPY config/opencode.json /home/operator/.opencode-template.json
+
+# OpenCode LiteLLM provider fragment — entrypoint.sh merges this into the seeded opencode.json ONLY
+# when LITELLM_BASE_URL + LITELLM_API_KEY are set. Uses {env:...} refs (no endpoint/key baked in).
+COPY --chown=operator:operator config/opencode-litellm.json /home/operator/.opencode-litellm-template.json
+
+# omp (oh-my-pi) provider templates — entrypoint.sh seeds ~/.omp/agent/{models,config}.yml from
+# these, injecting $LITELLM_API_KEY at runtime so the key is never baked into the image.
+COPY --chown=operator:operator config/omp-models.yml /home/operator/.omp-models-template.yml
+COPY --chown=operator:operator config/omp-config.yml /home/operator/.omp-config-template.yml
 
 # Hermes Agent config template (points at host llama.cpp via host.docker.internal:8080).
 # entrypoint.sh seeds ~/.hermes/config.yaml from this if absent (only useful when Hermes

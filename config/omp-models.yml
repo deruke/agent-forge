@@ -1,0 +1,16 @@
+# omp (oh-my-pi) custom provider template — routed through a LiteLLM proxy (OpenAI-compatible /v1).
+#
+# entrypoint.sh seeds this to ~/.omp/agent/models.yml if absent, substituting __LITELLM_BASE_URL__
+# and __LITELLM_API_KEY__ from the LITELLM_BASE_URL / LITELLM_API_KEY container env vars (set in
+# .env). The endpoint and key are NEVER baked into the image. Edit ~/.omp/agent/models.yml in a
+# running container to add models/providers — no rebuild needed.
+providers:
+  litellm:
+    baseUrl: __LITELLM_BASE_URL__
+    api: openai-completions
+    apiKey: __LITELLM_API_KEY__
+    models:
+      - id: claude-sonnet-4-20250514
+        name: Claude Sonnet 4 (Bedrock via LiteLLM)
+        contextWindow: 200000
+        maxTokens: 8192

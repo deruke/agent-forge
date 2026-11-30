@@ -1,0 +1,20 @@
+{
+  "provider": {
+    "litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LiteLLM router",
+      "options": {
+        "baseURL": "{env:LITELLM_BASE_URL}",
+        "apiKey": "{env:LITELLM_API_KEY}"
+      },
+      "models": {
+        "claude-sonnet-4-20250514": { "name": "Claude Sonnet 4 (LiteLLM)", "limit": { "context": 200000, "output": 8192 } },
+        "gpt-4.1-mini": { "name": "GPT-4.1 mini (LiteLLM)", "limit": { "context": 262144, "output": 8192 } },
+        "gpt-oss-120b": { "name": "gpt-oss-120b (LiteLLM)", "limit": { "context": 128000, "output": 128000 } },
+        "gpt-oss-20b": { "name": "gpt-oss-20b (LiteLLM)", "limit": { "context": 128000, "output": 128000 } },
+        "nemotron-nano": { "name": "Nemotron Nano (LiteLLM)", "limit": { "context": 262144, "output": 8192 } },
+        "nemotron-super": { "name": "Nemotron Super (LiteLLM)", "limit": { "context": 256000, "output": 33000 } }
+      }
+    }
+  }
+}
