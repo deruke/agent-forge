@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# agent-forge launcher. One command to bring the container up and get to work.
+#
+#   ./forge           bring the stack up (if needed) and drop into the container shell
+#   ./forge run       bring it up and launch the configured agent directly (FORGE_AGENT, default opencode)
+#   ./forge up        bring the stack up in the background, no shell
+#   ./forge build     rebuild the image and bring it up
+#   ./forge stop      tear the stack down
+#   ./forge <cmd...>  run an arbitrary command inside the container (e.g. ./forge nmap -sV host)
+#
+# The default model is chosen from whichever provider keys you put in .env (see entrypoint.sh).
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+AGENT="${FORGE_AGENT:-opencode}"
+cmd="${1:-shell}"
+
+case "$cmd" in
+  shell)
+    docker compose up -d
+    exec docker compose exec forge bash
+    ;;
+  run)
+    docker compose up -d
+    exec docker compose exec forge "$AGENT"
+    ;;
+  up)
+    docker compose up -d
+    ;;
+  build)
+    docker compose up -d --build
+    ;;
+  stop|down)
+    docker compose down
+    ;;
+  *)
+    docker compose up -d
+    exec docker compose exec forge "$@"
+    ;;
+esac

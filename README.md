@@ -21,21 +21,49 @@ Flags are independent — combine any subset. See [Build Flavors](#build-flavors
 ## Quick Start
 
 ```bash
-# 1. Clone and configure
+# 1. Clone and drop in your keys
 git clone https://github.com/deruke/agent-forge.git && cd agent-forge
 cp .env.example .env
-# Edit .env with your API keys
+# Edit .env: add whatever provider keys you have (DO, LiteLLM, NVIDIA free tier, Anthropic, OpenAI).
+# You only need one. The container configures OpenCode from the keys you set (see "Default model").
 
-# 2. Run
-docker compose up -d
-docker compose exec forge bash
+# 2. One command: up + into the container shell
+./forge
 
-# 3. Use any agent
-claude "enumerate attack surface for 10.0.0.0/24"
+# 3. Use any agent (OpenCode already has a default model picked from your keys)
 opencode "analyze this memory dump for IOCs"
+claude "enumerate attack surface for 10.0.0.0/24"
 codex "write a Sigma rule for lateral movement via PsExec"
 omp "review this exploit script for bugs"
 ```
+
+`./forge` brings the stack up (if it is not already) and drops you into the container shell. Other
+subcommands:
+
+```bash
+./forge run      # up, then launch your agent directly (FORGE_AGENT in .env, default opencode)
+./forge build    # rebuild the image and bring it up
+./forge stop     # tear the stack down
+./forge nmap -sV host    # run any command inside the container
+```
+
+Prefer raw compose? `docker compose up -d && docker compose exec forge bash` still works.
+
+### Default model
+
+You do not pick a model by hand. At container start, `entrypoint.sh` sets OpenCode's default from
+whichever provider keys you put in `.env`, by reachability-weighted precedence:
+
+| If set in `.env` | OpenCode default becomes |
+|------------------|--------------------------|
+| `DGX_VLLM_URL` (set AND the endpoint answers) | `spark/Qwen3.8-Flash-Next` (local, free) |
+| `DO_API_KEY` | `do/glm-5.3` (auto-caching workhorse) |
+| `LITELLM_BASE_URL` + `LITELLM_API_KEY` | `litellm/glm-5` |
+| `NVIDIA_API_KEY` | `nvidia/...nemotron-super` (free tier, good for labs) |
+| none of the above | cloud-safe default; pick one in-agent with `oc /models` |
+
+The startup banner prints the model it chose. Switch per run any time with
+`oc -m <provider>/<model> "..."`, or interactively with `oc /models`.
 
 ## AI Agents
 
@@ -290,14 +318,15 @@ Edit `workspace/opencode.json` to change models.
 ### OpenCode + NVIDIA NIM (recommended for the labs)
 
 Cloud inference on a free tier, so students can run the agentic labs without an Anthropic key or a
-local GPU. This is the default OpenCode backend in the seeded config.
+local GPU. If `NVIDIA_API_KEY` is the only provider key you set, it becomes OpenCode's default model
+automatically (see [Default model](#default-model) for the full precedence).
 
 1. Get a free key at [build.nvidia.com](https://build.nvidia.com) (sign in, "Get API Key"). It looks
    like `nvapi-...`.
 2. Put it in `.env` as `NVIDIA_API_KEY=nvapi-...` and restart the container (the value flows in via
    `env_file`; it is never baked into the image and `.env` is gitignored).
-3. The seeded `opencode.json` already defines the `nvidia` provider and defaults to a strong
-   tool-calling model:
+3. The seeded `opencode.json` defines the `nvidia` provider with a strong tool-calling model. When
+   NVIDIA is your selected provider, that model is the default:
 
 ```bash
 # Inside the container, from any lab directory

@@ -2,61 +2,67 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "nvidia/nvidia/llama-3.3-nemotron-super-49b-v1.5",
   "provider": {
-    "ollama": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Ollama (local)",
-      "options": {
-        "baseURL": "http://host.docker.internal:11434/v1",
-        "num_ctx": "65536"
-      },
-      "models": {
-        "qwen3-coder-next:latest": {
-          "name": "Qwen3 Coder Next"
-        }
-      }
-    },
     "spark": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "DGX Spark vLLM (Tailscale)",
+      "name": "DGX Spark (self-hosted vLLM/tensorfold)",
       "options": {
         "baseURL": "{env:DGX_VLLM_URL}",
         "apiKey": "no-key-needed"
       },
       "models": {
-        "Qwen/Qwen3.6-27B-FP8": {
-          "name": "Qwen3.6 27B FP8 (DGX Spark)"
+        "Qwen3.8-Flash-Next": {
+          "name": "Qwen3.8 Flash Next (DGX Spark, LAN)",
+          "limit": { "context": 262144, "output": 32000 }
         }
+      }
+    },
+    "litellm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LiteLLM router (Bedrock)",
+      "options": {
+        "baseURL": "{env:LITELLM_BASE_URL}",
+        "apiKey": "{env:LITELLM_API_KEY}"
+      },
+      "models": {
+        "glm-5": { "name": "GLM-5 (LiteLLM)" },
+        "claude-opus-4-8": { "name": "Claude Opus 4.8 (LiteLLM)", "limit": { "context": 200000, "output": 32000 } },
+        "claude-opus-4-6": { "name": "Claude Opus 4.6 (LiteLLM)", "limit": { "context": 200000, "output": 32000 } },
+        "claude-sonnet-4-5": { "name": "Claude Sonnet 4.5 (LiteLLM)", "limit": { "context": 200000, "output": 8192 } },
+        "deepseek-v3.2": { "name": "DeepSeek V3.2 (LiteLLM)" },
+        "kimi-k3": { "name": "Kimi K3 (LiteLLM, reasoning)" },
+        "gpt-5.5": { "name": "GPT-5.5 (LiteLLM)" },
+        "gpt-6-astra": { "name": "GPT-6 Astra (LiteLLM)" },
+        "gpt-oss-120b": { "name": "gpt-oss-120b (LiteLLM, open weight)", "limit": { "context": 128000, "output": 128000 } },
+        "nemotron-super": { "name": "Nemotron Super (LiteLLM)" }
+      }
+    },
+    "do": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "DigitalOcean serverless inference",
+      "options": {
+        "baseURL": "https://inference.do-ai.run/v1",
+        "apiKey": "{env:DO_API_KEY}"
+      },
+      "models": {
+        "glm-5.3": { "name": "GLM-5.3 (DO, auto-cache)" },
+        "deepseek-v4-pro-0813": { "name": "DeepSeek V4 Pro (DO)" },
+        "kimi-k3.1-pro": { "name": "Kimi K3.1 Pro (DO)" },
+        "qwen3.8-max": { "name": "Qwen3.8 Max (DO)" },
+        "anthropic-claude-opus-5.5": { "name": "Claude Opus 5.5 (DO, partner)" },
+        "openai-gpt-5.5": { "name": "GPT-5.5 (DO, partner)" }
       }
     },
     "nvidia": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "NVIDIA NIM (build.nvidia.com)",
+      "name": "NVIDIA NIM (build.nvidia.com, free tier)",
       "options": {
         "baseURL": "https://integrate.api.nvidia.com/v1",
         "apiKey": "{env:NVIDIA_API_KEY}"
       },
       "models": {
-        "nvidia/llama-3.3-nemotron-super-49b-v1.5": {
-          "name": "Nemotron Super 49B v1.5 (labs default, agentic)"
-        },
-        "mistralai/mistral-nemotron": {
-          "name": "Mistral Nemotron (agentic workflows)"
-        },
-        "nvidia/llama-3.1-nemotron-ultra-253b-v1": {
-          "name": "Nemotron Ultra 253B (highest accuracy)"
-        },
-        "nvidia/nemotron-3-super-120b-a12b": {
-          "name": "Nemotron 3 Super 120B (MoE, 12B active)"
-        },
-        "meta/llama-3.3-70b-instruct": {
-          "name": "Llama 3.3 70B Instruct (reliable tools)"
-        },
-        "deepseek-ai/deepseek-v4-flash": {
-          "name": "DeepSeek V4 Flash"
-        },
-        "nvidia/llama-3.1-nemotron-nano-8b-v1": {
-          "name": "Nemotron Nano 8B (fast/cheap)"
-        }
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5": { "name": "Nemotron Super 49B v1.5 (agentic, labs default)" },
+        "meta/llama-3.3-70b-instruct": { "name": "Llama 3.3 70B Instruct (reliable tools)" },
+        "nvidia/llama-3.1-nemotron-nano-8b-v1": { "name": "Nemotron Nano 8B (fast/cheap)" }
       }
     }
   }

@@ -54,6 +54,46 @@ if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ] && [ -f "$HOM
     done
 fi
 
+# OpenCode default model. Chosen from whichever provider keys are present, at runtime, so the same
+# image works for a LAN Spark box and a stranger's DO key with no config edits. Precedence is
+# reachability-weighted: a Spark endpoint you explicitly set AND that answers wins (local + free);
+# then DO, then LiteLLM, then NVIDIA NIM (free tier). No key set leaves the cloud-safe baked default
+# and prints guidance (never a LAN-only Spark default the user can't reach). Runs AFTER the LiteLLM
+# merge so it operates on the final config. set -e-safe: every write is guarded.
+select_default_model() {
+    if [ -n "${DGX_VLLM_URL:-}" ] && curl -sf --connect-timeout 1 --max-time 1 "${DGX_VLLM_URL%/}/models" >/dev/null 2>&1; then
+        echo "spark/Qwen3.8-Flash-Next"
+    elif [ -n "${DO_API_KEY:-}" ]; then
+        echo "do/glm-5.3"
+    elif [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ]; then
+        echo "litellm/glm-5"
+    elif [ -n "${NVIDIA_API_KEY:-}" ]; then
+        echo "nvidia/nvidia/llama-3.3-nemotron-super-49b-v1.5"
+    fi
+}
+# `|| true` keeps the assignment set -e-safe: select_default_model returns nonzero when no branch
+# matches (no keys), and a bare assignment with a failing command substitution can abort under set -e
+# on some bash builds. The explicit guard makes the "no key -> empty default" path bulletproof.
+_default_model="$(select_default_model || true)"
+if [ -n "$_default_model" ]; then
+    for _oc in "$HOME/.config/opencode/opencode.json" "$HOME/workspace/opencode.json"; do
+        [ -f "$_oc" ] || continue
+        _tmp="$(mktemp)"
+        if jq --arg m "$_default_model" '.model = $m' "$_oc" > "$_tmp" 2>/dev/null && [ -s "$_tmp" ] && cp "$_tmp" "$_oc" 2>/dev/null; then
+            echo "  OpenCode default model -> ${_default_model} (chosen from your provider keys)"
+        fi
+        rm -f "$_tmp"
+    done
+else
+    echo "  OpenCode: no provider key detected (Spark/DO/LiteLLM/NVIDIA). Add one to .env, or pick a model in-agent with 'oc /models'."
+fi
+
+# DigitalOcean serverless inference ('do' provider) authenticates with DO_API_KEY. Report it like
+# the other providers so the user knows DO is live without reading the config.
+if [ -n "${DO_API_KEY:-}" ]; then
+    echo "  DigitalOcean inference: DO_API_KEY set, 'do' provider ready (e.g. oc -m do/glm-5.3 ...)"
+fi
+
 # Optional: pre-wire numbat's OpenCode monitoring plugin (observe-only). Off by default so the
 # M6 lab installs it as a hands-on step. Flip NUMBAT_AUTOWIRE=true in .env to make it turnkey.
 if [ "${NUMBAT_AUTOWIRE:-false}" = "true" ] && command -v numbat >/dev/null 2>&1; then
