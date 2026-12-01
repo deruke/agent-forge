@@ -358,7 +358,7 @@ LITELLM_API_KEY=sk-...
 - **omp** → seeded to `~/.omp/agent/models.yml` (+ default model in `config.yml`). omp discovers the proxy's full model list live from `/v1/models`, so `omp` and `omp models litellm` show everything the router serves, with no per-model config.
 - **OpenCode** → a `litellm` provider is merged into `opencode.json`. OpenCode does **not** auto-discover, so the served models are listed explicitly in `config/opencode-litellm.json` (edit to add/remove models).
 
-Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. Change the default omp model in `config/omp-models.yml`; switch models per-run in either agent with `/model`.
+Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. omp's providers (Spark/DO/LiteLLM/NVIDIA) are generated from your keys at container start, with the default model chosen by the same precedence as OpenCode (see [Default model](#default-model)). To customize, edit `~/.omp/agent/models.yml` in the running container. Switch models per-run in either agent with `/model`.
 
 ```bash
 # inside the container, once the keys are set

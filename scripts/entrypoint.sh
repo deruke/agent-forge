@@ -108,18 +108,54 @@ if [ ! -f "$HOME/.hermes/config.yaml" ] && [ -f "$HOME/.hermes-template.yaml" ];
     echo "  Seeded ~/.hermes/config.yaml (llama.cpp endpoint)"
 fi
 
-# Seed omp (oh-my-pi) provider config -> ~/.omp/agent/{models,config}.yml if absent, substituting
-# the LiteLLM endpoint + key from $LITELLM_BASE_URL / $LITELLM_API_KEY at runtime. Neither the
-# endpoint nor the key is baked into the image.
-if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ] && [ ! -f "$HOME/.omp/agent/models.yml" ] && [ -f "$HOME/.omp-models-template.yml" ]; then
+# Seed omp (oh-my-pi) providers -> ~/.omp/agent/models.yml from whichever keys are present, mirroring
+# the OpenCode providers (Spark/DO/LiteLLM/NVIDIA). omp auto-discovers each provider's full model list
+# from its /v1/models, so we only define endpoint + key (plus one seed model) per provider. The default
+# role uses the same reachability-weighted precedence as OpenCode (reuses $_default_model computed
+# above). Keys come from env at runtime, never baked into the image. Seed-once: skip if it already
+# exists so in-container edits persist. set -e-safe (all writes guarded by the outer if).
+if [ ! -f "$HOME/.omp/agent/models.yml" ]; then
     mkdir -p "$HOME/.omp/agent"
-    sed -e "s|__LITELLM_BASE_URL__|${LITELLM_BASE_URL}|g" \
-        -e "s|__LITELLM_API_KEY__|${LITELLM_API_KEY}|g" \
-        "$HOME/.omp-models-template.yml" > "$HOME/.omp/agent/models.yml"
-    cp "$HOME/.omp-config-template.yml" "$HOME/.omp/agent/config.yml"
-    echo "  Seeded ~/.omp/agent/{models,config}.yml (omp -> LiteLLM @ ${LITELLM_BASE_URL})"
-elif [ ! -f "$HOME/.omp/agent/models.yml" ]; then
-    echo "  omp: set LITELLM_BASE_URL and LITELLM_API_KEY in .env to auto-wire omp to your LiteLLM proxy"
+    _omp="$HOME/.omp/agent/models.yml"
+    echo "providers:" > "$_omp"
+    if [ -n "${DGX_VLLM_URL:-}" ]; then
+        { echo "  spark:"; echo "    baseUrl: ${DGX_VLLM_URL}"; echo "    api: openai-completions"; \
+          echo "    apiKey: no-key-needed"; echo "    models:"; echo "      - id: Qwen3.8-Flash-Next"; \
+          echo "        name: Qwen3.8 Flash Next (DGX Spark)"; echo "        contextWindow: 262144"; \
+          echo "        maxTokens: 32000"; } >> "$_omp"
+    fi
+    if [ -n "${DO_API_KEY:-}" ]; then
+        { echo "  do:"; echo "    baseUrl: ${DO_INFERENCE_BASE_URL:-https://inference.do-ai.run/v1}"; \
+          echo "    api: openai-completions"; echo "    apiKey: ${DO_API_KEY}"; echo "    models:"; \
+          echo "      - id: glm-5.3"; echo "        name: GLM-5.3 (DigitalOcean)"; \
+          echo "        contextWindow: 200000"; echo "        maxTokens: 32000"; } >> "$_omp"
+    fi
+    if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ]; then
+        { echo "  litellm:"; echo "    baseUrl: ${LITELLM_BASE_URL}"; echo "    api: openai-completions"; \
+          echo "    apiKey: ${LITELLM_API_KEY}"; echo "    models:"; echo "      - id: glm-5"; \
+          echo "        name: GLM-5 (LiteLLM)"; echo "        contextWindow: 200000"; \
+          echo "        maxTokens: 128000"; } >> "$_omp"
+    fi
+    if [ -n "${NVIDIA_API_KEY:-}" ]; then
+        { echo "  nvidia:"; echo "    baseUrl: https://integrate.api.nvidia.com/v1"; \
+          echo "    api: openai-completions"; echo "    apiKey: ${NVIDIA_API_KEY}"; echo "    models:"; \
+          echo "      - id: nvidia/llama-3.3-nemotron-super-49b-v1.5"; \
+          echo "        name: Nemotron Super 49B (NVIDIA NIM)"; echo "        contextWindow: 131072"; \
+          echo "        maxTokens: 8192"; } >> "$_omp"
+    fi
+    _omp_default=""
+    case "$_default_model" in
+        spark/*)   _omp_default="spark/Qwen3.8-Flash-Next" ;;
+        do/*)      _omp_default="do/glm-5.3" ;;
+        litellm/*) _omp_default="litellm/glm-5" ;;
+        nvidia/*)  _omp_default="nvidia/nvidia/llama-3.3-nemotron-super-49b-v1.5" ;;
+    esac
+    if [ -n "$_omp_default" ]; then
+        printf 'modelRoles:\n  default: %s\n' "$_omp_default" > "$HOME/.omp/agent/config.yml"
+        echo "  omp: providers seeded from your keys; default -> ${_omp_default}"
+    else
+        echo "  omp: no provider key detected (Spark/DO/LiteLLM/NVIDIA); omp will fall back to standard env vars (ANTHROPIC_API_KEY, etc.)"
+    fi
 fi
 
 # Probe a host service (non-blocking). $1=url $2=ready-msg $3=hint-msg

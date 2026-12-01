@@ -291,11 +291,6 @@ COPY config/opencode.json /home/operator/.opencode-template.json
 # when LITELLM_BASE_URL + LITELLM_API_KEY are set. Uses {env:...} refs (no endpoint/key baked in).
 COPY --chown=operator:operator config/opencode-litellm.json /home/operator/.opencode-litellm-template.json
 
-# omp (oh-my-pi) provider templates — entrypoint.sh seeds ~/.omp/agent/{models,config}.yml from
-# these, injecting $LITELLM_API_KEY at runtime so the key is never baked into the image.
-COPY --chown=operator:operator config/omp-models.yml /home/operator/.omp-models-template.yml
-COPY --chown=operator:operator config/omp-config.yml /home/operator/.omp-config-template.yml
-
 # Hermes Agent config template (points at host llama.cpp via host.docker.internal:8080).
 # entrypoint.sh seeds ~/.hermes/config.yaml from this if absent (only useful when Hermes
 # was installed via INSTALL_HERMES=true). Tiny, so always shipped.
