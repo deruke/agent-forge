@@ -172,6 +172,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Recon & scanning
     nmap \
     nikto \
+    # Remote access (ssh, scp, sftp, ssh-keygen)
+    openssh-client \
     # Packet capture (general network visibility)
     tshark \
     tcpdump \
