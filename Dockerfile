@@ -280,7 +280,10 @@ RUN userdel -r ubuntu 2>/dev/null; \
     chmod 0440 /etc/sudoers.d/operator
 
 # Workspace and agent config directories
-RUN mkdir -p /home/operator/workspace /home/operator/.claude/skills /home/operator/.hermes \
+# Pre-create the OpenCode data dir (operator-owned) so a fresh 'opencode-data' named volume seeds
+# with operator ownership instead of root. Without this, a new volume (e.g. after ./forge wipe)
+# mounts as root and opencode fails with EACCES, since cap_drop:[ALL] blocks an in-container chown.
+RUN mkdir -p /home/operator/workspace /home/operator/.claude/skills /home/operator/.hermes /home/operator/.local/share/opencode \
     && chown -R operator:operator /home/operator
 
 # Copy config files

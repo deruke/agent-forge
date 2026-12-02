@@ -6,6 +6,7 @@
 #   ./forge up        bring the stack up in the background, no shell
 #   ./forge build     rebuild the image and bring it up
 #   ./forge stop      tear the stack down
+#   ./forge wipe      stop the stack and wipe the persistent opencode data volume (session history + stats)
 #   ./forge <cmd...>  run an arbitrary command inside the container (e.g. ./forge nmap -sV host)
 #
 # The default model is chosen from whichever provider keys you put in .env (see entrypoint.sh).
@@ -33,6 +34,15 @@ case "$cmd" in
     ;;
   stop|down)
     docker compose down
+    ;;
+  wipe)
+    echo "This stops the container and deletes the opencode session history + cost/context stats"
+    echo "(the 'opencode-data' volume). Your ./workspace files are NOT touched."
+    read -r -p "Wipe opencode data? [y/N] " _ans
+    case "$_ans" in
+      [yY]|[yY][eE][sS]) docker compose down -v && echo "Wiped. Run ./forge to start fresh." ;;
+      *) echo "Cancelled." ;;
+    esac
     ;;
   *)
     docker compose up -d

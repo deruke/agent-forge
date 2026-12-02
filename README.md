@@ -44,6 +44,7 @@ subcommands:
 ./forge run      # up, then launch your agent directly (FORGE_AGENT in .env, default opencode)
 ./forge build    # rebuild the image and bring it up
 ./forge stop     # tear the stack down
+./forge wipe     # wipe persisted opencode session history + stats (keeps ./workspace)
 ./forge nmap -sV host    # run any command inside the container
 ```
 
@@ -86,7 +87,7 @@ agent-forge is a **host-hygiene boundary**, not a sandbox for adversarial agents
 - **Privilege:** `no-new-privileges:true` blocks sudo/setuid escalation; Linux capabilities are dropped to the minimum (`NET_RAW` for packet tooling, `NET_ADMIN` only on the red-team flavor).
 - **Resources:** per-container `mem_limit` / `cpus` / `pids_limit` cap a runaway or hostile process (fork bomb, cryptominer).
 - **Supply chain:** the [package age gate](#package-age-gate-supply-chain-defense) blocks installs of packages published in the last 7 days.
-- **Data:** `.env`, `skills/`, and `workspace/` are gitignored. Do not put live client/engagement data in an internet-connected agent container.
+- **Data:** `.env`, `skills/`, and `workspace/` are gitignored. OpenCode session history and cost/context stats persist in a named `opencode-data` volume across rebuilds; wipe it any time with `./forge wipe` (your `./workspace` files are untouched).
 
 What it does **not** do (yet): contain a genuinely hostile or prompt-injected agent. That needs a VM-per-container boundary (Apple `container` on macOS, gVisor on Linux) plus key brokering with per-session spend caps, both on the roadmap. Treat the agent as trusted-but-fallible, not adversarial.
 
@@ -358,7 +359,7 @@ LITELLM_API_KEY=sk-...
 - **omp** → seeded to `~/.omp/agent/models.yml` (+ default model in `config.yml`). omp discovers the proxy's full model list live from `/v1/models`, so `omp` and `omp models litellm` show everything the router serves, with no per-model config.
 - **OpenCode** → a `litellm` provider is merged into `opencode.json`. OpenCode does **not** auto-discover, so the served models are listed explicitly in `config/opencode-litellm.json` (edit to add/remove models).
 
-Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. omp's providers (Spark/DO/LiteLLM/NVIDIA) are generated from your keys at container start, with the default model chosen by the same precedence as OpenCode (see [Default model](#default-model)). To customize, edit `~/.omp/agent/models.yml` in the running container. Switch models per-run in either agent with `/model`.
+Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. Change the default omp model in `config/omp-models.yml`; switch models per-run in either agent with `/model`.
 
 ```bash
 # inside the container, once the keys are set

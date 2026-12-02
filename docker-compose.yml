@@ -10,6 +10,9 @@ services:
       - DISABLE_AUTOUPDATER=1
     volumes:
       - ./workspace:/home/operator/workspace
+      # Persistent OpenCode session history + cost/context stats (survives rebuilds).
+      # Named volume, scoped to the opencode data dir only. Wipe any time with: ./forge wipe
+      - opencode-data:/home/operator/.local/share/opencode
       # Skills are not shipped in the repo. To use your host PAI skills inside
       # the container, add a bind mount here pointing at your own ~/.claude/skills, e.g.:
       #   - ${HOME}/.claude/skills:/home/operator/.claude/skills:ro
@@ -30,3 +33,7 @@ services:
     # Default: bridge network. Use --network none for offline labs.
     # ports:
     #   - "8080:8080"  # Uncomment if labs need port exposure
+
+volumes:
+  # OpenCode session history + cost/context stats. Persists across rebuilds; wipe with ./forge wipe.
+  opencode-data:
