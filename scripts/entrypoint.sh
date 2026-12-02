@@ -26,25 +26,12 @@ if [ ! -f "$HOME/.config/opencode/opencode.json" ] && [ -f "$HOME/.opencode-temp
     cp "$HOME/.opencode-template.json" "$HOME/.config/opencode/opencode.json"
     echo "  Seeded ~/.config/opencode/opencode.json (NVIDIA NIM default + Ollama/Spark)"
 fi
-# Workspace copy too, so it's visible/editable next to your lab files. This is optional and MUST NOT
-# abort the container: on Linux the mounted ./workspace can be owned by a non-1000 host user, leaving
-# operator unable to write. Guard the copy so a read-only/foreign-owned mount just skips (never exits
-# under `set -e`).
-if [ ! -f "$HOME/workspace/opencode.json" ] && [ -f "$HOME/.opencode-template.json" ]; then
-    if cp "$HOME/.opencode-template.json" "$HOME/workspace/opencode.json" 2>/dev/null; then
-        echo "  Seeded workspace/opencode.json (NVIDIA NIM default + Ollama/Spark)"
-    else
-        echo "  Skipped workspace/opencode.json seed — mounted ~/workspace not writable by operator (uid 1000)."
-        echo "    Fix on the host: chown -R 1000:1000 ./workspace"
-    fi
-fi
-
 # Wire OpenCode to the LiteLLM router too, but ONLY when both env vars are set (mirrors omp). Deep-
 # merges the litellm provider (env-ref baseURL/apiKey — no hardcoded endpoint) into the seeded
 # opencode.json files. Idempotent; needs jq (shipped in the base image). set -e-safe: the whole
 # merge is a single `if` condition, so a non-writable workspace mount just skips.
 if [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ] && [ -f "$HOME/.opencode-litellm-template.json" ]; then
-    for _oc in "$HOME/.config/opencode/opencode.json" "$HOME/workspace/opencode.json"; do
+    for _oc in "$HOME/.config/opencode/opencode.json"; do
         [ -f "$_oc" ] || continue
         _tmp="$(mktemp)"
         if jq -s '.[0] * {provider: {litellm: .[1].provider.litellm}}' "$_oc" "$HOME/.opencode-litellm-template.json" > "$_tmp" 2>/dev/null && [ -s "$_tmp" ] && cp "$_tmp" "$_oc" 2>/dev/null; then
@@ -76,7 +63,7 @@ select_default_model() {
 # on some bash builds. The explicit guard makes the "no key -> empty default" path bulletproof.
 _default_model="$(select_default_model || true)"
 if [ -n "$_default_model" ]; then
-    for _oc in "$HOME/.config/opencode/opencode.json" "$HOME/workspace/opencode.json"; do
+    for _oc in "$HOME/.config/opencode/opencode.json"; do
         [ -f "$_oc" ] || continue
         _tmp="$(mktemp)"
         if jq --arg m "$_default_model" '.model = $m' "$_oc" > "$_tmp" 2>/dev/null && [ -s "$_tmp" ] && cp "$_tmp" "$_oc" 2>/dev/null; then
