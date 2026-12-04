@@ -1,5 +1,5 @@
 # ============================================================================
-# agent-forge — Agentic AI Isolation Platform for Security Operators
+# agent-forge: Agentic AI Containment Platform for Security Operators
 # Multi-stage build: go-builder → base → ai-agents → base-tools → final
 #
 # Batteries-included base: AI agents + recon + dual-use + offensive + DFIR tooling, all installed.
@@ -310,7 +310,7 @@ ENV PATH="/usr/local/lib/package-age-gate/wrappers:/home/operator/.local/bin:${P
 
 # Labels
 LABEL maintainer="Derek Banks"
-LABEL description="agent-forge — modular AI security platform (opt-in Hermes / red-team / blue-team payloads)"
+LABEL description="agent-forge: batteries-included AI security containment platform for operators (opt-in Hermes)"
 LABEL version="3.1"
 
 USER operator

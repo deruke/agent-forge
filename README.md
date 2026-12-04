@@ -1,8 +1,8 @@
 # agent-forge
 
-A Docker based isolation environment for cyber security operators. Has Claude Code, Codex, Oh My Pi, and optionally Hermes.
+A Docker based containment environment for cyber security operators: contain the blast radius of powerful tools and fallible AI agents instead of running them straight on your host. Ships Claude Code, Codex, Oh My Pi, and optionally Hermes.
 
-Built for operators who want AI-assisted pentesting, incident response, and forensic analysis with a host hygiene boundary around the tooling. See [Security model](#security-model) for what that boundary does and does not do.
+Built for operators who want AI-assisted pentesting, incident response, and forensic analysis inside a containment boundary. It contains the blast radius of what runs inside it; it does not isolate a hostile agent. See [Security model](#security-model) for exactly what the boundary does and does not do.
 
 ### What's in the box
 
@@ -81,14 +81,19 @@ The four core agents ship in every build; Hermes is opt-in (it adds ~6 GB). All 
 
 ## Security model
 
-agent-forge is a **host-hygiene boundary**, not a sandbox for adversarial agents. It reduces the blast radius of running powerful tools and AI agents versus doing so directly on your host:
+agent-forge is a **containment boundary**: it contains the blast radius of running powerful tools and fallible AI agents versus running them directly on your host. It is explicitly **not** a sandbox for an adversarial or prompt-injected agent. What it contains:
 
-- **Privilege:** `no-new-privileges:true` blocks sudo/setuid escalation; Linux capabilities are dropped to the minimum (`NET_RAW` for packet tooling, `NET_ADMIN` only on the red-team flavor).
+- **Privilege:** `no-new-privileges:true` blocks sudo/setuid escalation; Linux capabilities are dropped to the minimum (`NET_RAW` for packet tooling; add `NET_ADMIN` yourself only when you need layer-2 tools like Responder).
 - **Resources:** per-container `mem_limit` / `cpus` / `pids_limit` cap a runaway or hostile process (fork bomb, cryptominer).
 - **Supply chain:** the [package age gate](#package-age-gate-supply-chain-defense) blocks installs of packages published in the last 7 days.
 - **Data:** `.env`, `skills/`, and `workspace/` are gitignored. OpenCode session history and cost/context stats persist in a named `opencode-data` volume across rebuilds; wipe it any time with `./forge wipe` (your `./workspace` files are untouched).
 
-What it does **not** do (yet): contain a genuinely hostile or prompt-injected agent. That needs a VM-per-container boundary (Apple `container` on macOS, gVisor on Linux) plus key brokering with per-session spend caps, both on the roadmap. Treat the agent as trusted-but-fallible, not adversarial.
+What it does **not** contain (yet):
+
+- **Egress.** The container runs on the default bridge network, so anything inside it can reach the whole internet and your host LAN. Scope-limited egress (reach only the target) is on the roadmap.
+- **A genuinely hostile or prompt-injected agent.** Containing that needs a VM-per-container boundary (Apple `container` on macOS, gVisor on Linux) plus key brokering with per-session spend caps, also on the roadmap.
+
+Treat the agent as trusted-but-fallible, not adversarial.
 
 Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired to a **local llama.cpp server on your host** — no cloud API key required. See [Local Models](#local-models-ollama--llamacpp) for the one host-side requirement.
 
