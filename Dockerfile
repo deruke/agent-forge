@@ -195,7 +195,7 @@ RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed \
     && echo "yara-python installed"
 
 # --- Offensive tools (web exploitation, credential attacks, Active Directory, privesc) ---
-# Always installed. Mandatory tools fail the build; optional ones (NetExec/Responder/PEASS) are
+# Always installed. Mandatory tools fail the build; optional ones (Responder/PEASS) are
 # fail-soft. Note: Responder/ARP spoofing also need the NET_ADMIN capability at runtime (see
 # docker-compose.yml) on top of the base NET_RAW.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -203,9 +203,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean && rm -rf /var/lib/apt/lists/* \
     && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
         impacket certipy-ad bloodhound \
-    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
-            git+https://github.com/Pennyw0rth/NetExec.git \
-         || echo "WARN: NetExec install failed (optional; known arm64 build issue)" ) \
     && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
             git+https://github.com/cddmp/enum4linux-ng.git \
          || echo "WARN: enum4linux-ng install failed (optional)" ) \
@@ -228,12 +225,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean && rm -rf /var/lib/apt/lists/* \
     && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
         volatility3 oletools sigma-cli \
-    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed pe-tree \
-         || echo "WARN: pe-tree install failed (optional)" ) \
     && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed flare-floss \
          || echo "WARN: flare-floss install failed (optional)" ) \
-    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed plaso \
-         || echo "WARN: plaso install failed (optional)" ) \
     && printf '#!/bin/bash\npython3 -m volatility3.cli "$@"\n' > /usr/local/bin/vol3 \
     && chmod +x /usr/local/bin/vol3 \
     && ( ARCH=$(dpkg --print-architecture); \

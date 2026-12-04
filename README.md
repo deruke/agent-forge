@@ -12,7 +12,7 @@ local-model agent that adds ~6 GB).
 
 | Build | Includes | Opt-in |
 |-------|----------|--------|
-| **base** (default, ~5-6 GB) | 4 AI agents (Claude/OpenCode/Codex/omp); recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto); offensive (sqlmap/hydra/hashcat/impacket/NetExec/BloodHound/Responder/PEASS); DFIR (volatility3/sleuthkit/plaso/chainsaw/hayabusa/floss); dual-use RE (radare2/yara/binwalk/exiftool); packet capture; package age gate; agent activity logging | no |
+| **base** (default, ~5-6 GB) | 4 AI agents (Claude/OpenCode/Codex/omp); recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto); offensive (sqlmap/hydra/hashcat/impacket/BloodHound/Responder/PEASS); DFIR (volatility3/sleuthkit/chainsaw/hayabusa/floss); dual-use RE (radare2/yara/binwalk/exiftool); packet capture; package age gate; agent activity logging | no |
 | **`INSTALL_HERMES`** | NousResearch Hermes agent wired to a local llama.cpp / llama-swap server (+~6 GB) | yes |
 
 See [Building](#building) for the full tool breakdown and build commands.
@@ -278,7 +278,6 @@ docker compose -f docker-compose.yml -f docker-compose.hermes.yml up -d --build
 | impacket | Windows protocol attacks (SMB, WMI, DCOM, Kerberos) |
 | certipy-ad | AD Certificate Services exploitation |
 | bloodhound-python | AD relationship mapping and attack path analysis |
-| netexec | Network service exploitation (successor to CrackMapExec) |
 | enum4linux-ng | SMB/LDAP enumeration |
 | responder | LLMNR/NBT-NS/mDNS poisoning |
 | linpeas / winpeas | Privilege escalation enumeration |
@@ -290,24 +289,17 @@ docker compose -f docker-compose.yml -f docker-compose.hermes.yml up -d --build
 | volatility3 (`vol3`) | Memory forensics and analysis |
 | sleuthkit | Disk and filesystem forensics |
 | foremost | File carving from disk images |
-| plaso (log2timeline) | Automated artifact timeline generation |
 | chainsaw | Windows event log hunting (Sigma rules) |
 | hayabusa | Fast Windows event log analysis |
 | sigma-cli | Sigma rule conversion and management |
 | oletools | Microsoft Office document analysis |
 | flare-floss | Obfuscated string extraction from malware |
-| pe-tree | PE file structure analysis |
 
 ### Architecture notes (arm64)
 
-A few tools have no clean arm64 (Apple Silicon) install and are skipped fail-soft there; they work
-on amd64 class hardware:
-
-- **netexec** (red) — a dependency (`aardwolf`) currently fails to compile on arm64/cpython-3.12.
-- **pe-tree** (blue) — optional; may fail to build on arm64.
-
-All other tools, including **hayabusa** (resolved via the GitHub releases API for the correct
-arch asset), build on both architectures.
+The image builds on both amd64 and arm64 (Apple Silicon), and all bundled tools install on both.
+Where a tool ships per-arch release assets (e.g. **chainsaw**, **hayabusa**), the Dockerfile
+resolves the correct one at build time.
 
 ## Local Models (Ollama & llama.cpp)
 
