@@ -2,15 +2,12 @@
 # agent-forge — Agentic AI Isolation Platform for Security Operators
 # Multi-stage build: go-builder → base → ai-agents → base-tools → final
 #
-# Modular, opt-in payloads via build args (all default OFF → lean vanilla base):
-#   --build-arg INSTALL_HERMES=true     # NousResearch Hermes agent (+~4.3 GB)
-#   --build-arg INSTALL_REDTEAM=true    # offensive: web/creds/AD/privesc
-#   --build-arg INSTALL_BLUETEAM=true   # DFIR: memory/disk/timeline, malware analysis
-# Flags are independent — combine any subset. Examples:
-#   docker build -t agent-forge:base .                                      # lean
-#   docker build --build-arg INSTALL_REDTEAM=true  -t agent-forge:redteam  .
-#   docker build --build-arg INSTALL_BLUETEAM=true -t agent-forge:blueteam .
-#   docker build --build-arg INSTALL_REDTEAM=true --build-arg INSTALL_HERMES=true -t agent-forge:red-hermes .
+# Batteries-included base: AI agents + recon + dual-use + offensive + DFIR tooling, all installed.
+# One opt-in payload via build arg:
+#   --build-arg INSTALL_HERMES=true   # NousResearch Hermes local-model agent (+~4.3 GB)
+# Examples:
+#   docker build -t agent-forge:latest .                                 # full base
+#   docker build --build-arg INSTALL_HERMES=true -t agent-forge:hermes . # + Hermes
 # ============================================================================
 
 # ------------------------------------------------------------------
@@ -197,73 +194,63 @@ RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed \
     yara-python \
     && echo "yara-python installed"
 
-# --- RED TEAM tools — OPT-IN (--build-arg INSTALL_REDTEAM=true) ---
-# web exploitation, credential attacks, Active Directory, privesc.
-# Mandatory tools fail the build; optional ones (NetExec/Responder/PEASS) are fail-soft.
-ARG INSTALL_REDTEAM=false
-RUN if [ "$INSTALL_REDTEAM" = "true" ]; then \
-        apt-get update && apt-get install -y --no-install-recommends \
-            sqlmap hydra john hashcat \
-        && apt-get clean && rm -rf /var/lib/apt/lists/* \
-        && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
-            impacket certipy-ad bloodhound \
-        && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
-                git+https://github.com/Pennyw0rth/NetExec.git \
-             || echo "WARN: NetExec install failed (optional; known arm64 build issue)" ) \
-        && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
-                git+https://github.com/cddmp/enum4linux-ng.git \
-             || echo "WARN: enum4linux-ng install failed (optional)" ) \
-        && ( git clone --depth 1 https://github.com/lgandx/Responder.git /opt/Responder \
-                && ln -s /opt/Responder/Responder.py /usr/local/bin/responder \
-                && chmod +x /opt/Responder/Responder.py \
-             || echo "WARN: Responder clone failed (optional)" ) \
-        && ( mkdir -p /opt/PEASS \
-                && curl -fsSL https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh -o /opt/PEASS/linpeas.sh \
-                && curl -fsSL https://github.com/peass-ng/PEASS-ng/releases/latest/download/winPEASany_ofs.exe -o /opt/PEASS/winpeas.exe \
-                && chmod +x /opt/PEASS/linpeas.sh \
-                && ln -s /opt/PEASS/linpeas.sh /usr/local/bin/linpeas \
-             || echo "WARN: PEASS download failed (optional)" ) \
-        && echo "Red team tools installed"; \
-    else \
-        echo "Red team skipped (INSTALL_REDTEAM=false)"; \
-    fi
+# --- Offensive tools (web exploitation, credential attacks, Active Directory, privesc) ---
+# Always installed. Mandatory tools fail the build; optional ones (NetExec/Responder/PEASS) are
+# fail-soft. Note: Responder/ARP spoofing also need the NET_ADMIN capability at runtime (see
+# docker-compose.yml) on top of the base NET_RAW.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sqlmap hydra john hashcat \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+        impacket certipy-ad bloodhound \
+    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+            git+https://github.com/Pennyw0rth/NetExec.git \
+         || echo "WARN: NetExec install failed (optional; known arm64 build issue)" ) \
+    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+            git+https://github.com/cddmp/enum4linux-ng.git \
+         || echo "WARN: enum4linux-ng install failed (optional)" ) \
+    && ( git clone --depth 1 https://github.com/lgandx/Responder.git /opt/Responder \
+            && ln -s /opt/Responder/Responder.py /usr/local/bin/responder \
+            && chmod +x /opt/Responder/Responder.py \
+         || echo "WARN: Responder clone failed (optional)" ) \
+    && ( mkdir -p /opt/PEASS \
+            && curl -fsSL https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh -o /opt/PEASS/linpeas.sh \
+            && curl -fsSL https://github.com/peass-ng/PEASS-ng/releases/latest/download/winPEASany_ofs.exe -o /opt/PEASS/winpeas.exe \
+            && chmod +x /opt/PEASS/linpeas.sh \
+            && ln -s /opt/PEASS/linpeas.sh /usr/local/bin/linpeas \
+         || echo "WARN: PEASS download failed (optional)" ) \
+    && echo "Offensive tools installed"
 
-# --- BLUE TEAM tools — OPT-IN (--build-arg INSTALL_BLUETEAM=true) ---
-# memory/disk/timeline forensics, log/event analysis, malware analysis.
-# chainsaw/hayabusa intentionally track 'latest' (bundled detection rules).
-ARG INSTALL_BLUETEAM=false
-RUN if [ "$INSTALL_BLUETEAM" = "true" ]; then \
-        apt-get update && apt-get install -y --no-install-recommends \
-            sleuthkit foremost \
-        && apt-get clean && rm -rf /var/lib/apt/lists/* \
-        && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
-            volatility3 oletools sigma-cli \
-        && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed pe-tree \
-             || echo "WARN: pe-tree install failed (optional)" ) \
-        && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed flare-floss \
-             || echo "WARN: flare-floss install failed (optional)" ) \
-        && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed plaso \
-             || echo "WARN: plaso install failed (optional)" ) \
-        && printf '#!/bin/bash\npython3 -m volatility3.cli "$@"\n' > /usr/local/bin/vol3 \
-        && chmod +x /usr/local/bin/vol3 \
-        && ( ARCH=$(dpkg --print-architecture); \
-             if [ "$ARCH" = "amd64" ]; then CS_ARCH="x86_64-unknown-linux-gnu"; else CS_ARCH="aarch64-unknown-linux-gnu"; fi; \
-             curl -fsSL "https://github.com/WithSecureLabs/chainsaw/releases/latest/download/chainsaw_${CS_ARCH}.tar.gz" \
-                | tar xz -C /usr/local/bin/ --strip-components=1 --wildcards '*/chainsaw' \
-             || echo "WARN: Chainsaw download failed (optional)" ) \
-        && ( ARCH=$(dpkg --print-architecture); \
-             case "$ARCH" in amd64) HBPAT="lin-x64-gnu" ;; arm64) HBPAT="lin-aarch64-gnu" ;; *) HBPAT="lin-x64-gnu" ;; esac; \
-             URL=$(curl -fsSL https://api.github.com/repos/Yamato-Security/hayabusa/releases/latest | grep -oE "https://github.com/[^\"]+hayabusa-[^\"]*${HBPAT}\.zip" | head -1); \
-             if [ -n "$URL" ]; then \
-                 mkdir -p /opt/hayabusa && curl -fsSL "$URL" -o /tmp/hb.zip && unzip -o -q /tmp/hb.zip -d /opt/hayabusa \
-                 && bin=$(find /opt/hayabusa -type f -name "hayabusa-*-${HBPAT##*-}*" ! -name '*.zip' | head -1) \
-                 && chmod +x "$bin" && ln -sf "$bin" /usr/local/bin/hayabusa && rm -f /tmp/hb.zip \
-                 && echo "Hayabusa installed -> $bin"; \
-             else echo "WARN: could not resolve Hayabusa ${HBPAT} asset (optional)"; fi ) \
-        && echo "Blue team tools installed"; \
-    else \
-        echo "Blue team skipped (INSTALL_BLUETEAM=false)"; \
-    fi
+# --- DFIR tools (memory/disk/timeline forensics, log/event analysis, malware analysis) ---
+# Always installed. chainsaw/hayabusa intentionally track 'latest' (bundled detection rules).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sleuthkit foremost \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+        volatility3 oletools sigma-cli \
+    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed pe-tree \
+         || echo "WARN: pe-tree install failed (optional)" ) \
+    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed flare-floss \
+         || echo "WARN: flare-floss install failed (optional)" ) \
+    && ( pip3 install --no-cache-dir --break-system-packages --ignore-installed plaso \
+         || echo "WARN: plaso install failed (optional)" ) \
+    && printf '#!/bin/bash\npython3 -m volatility3.cli "$@"\n' > /usr/local/bin/vol3 \
+    && chmod +x /usr/local/bin/vol3 \
+    && ( ARCH=$(dpkg --print-architecture); \
+         if [ "$ARCH" = "amd64" ]; then CS_ARCH="x86_64-unknown-linux-gnu"; else CS_ARCH="aarch64-unknown-linux-gnu"; fi; \
+         curl -fsSL "https://github.com/WithSecureLabs/chainsaw/releases/latest/download/chainsaw_${CS_ARCH}.tar.gz" \
+            | tar xz -C /usr/local/bin/ --strip-components=1 --wildcards '*/chainsaw' \
+         || echo "WARN: Chainsaw download failed (optional)" ) \
+    && ( ARCH=$(dpkg --print-architecture); \
+         case "$ARCH" in amd64) HBPAT="lin-x64-gnu" ;; arm64) HBPAT="lin-aarch64-gnu" ;; *) HBPAT="lin-x64-gnu" ;; esac; \
+         URL=$(curl -fsSL https://api.github.com/repos/Yamato-Security/hayabusa/releases/latest | grep -oE "https://github.com/[^\"]+hayabusa-[^\"]*${HBPAT}\.zip" | head -1); \
+         if [ -n "$URL" ]; then \
+             mkdir -p /opt/hayabusa && curl -fsSL "$URL" -o /tmp/hb.zip && unzip -o -q /tmp/hb.zip -d /opt/hayabusa \
+             && bin=$(find /opt/hayabusa -type f -name "hayabusa-*-${HBPAT##*-}*" ! -name '*.zip' | head -1) \
+             && chmod +x "$bin" && ln -sf "$bin" /usr/local/bin/hayabusa && rm -f /tmp/hb.zip \
+             && echo "Hayabusa installed -> $bin"; \
+         else echo "WARN: could not resolve Hayabusa ${HBPAT} asset (optional)"; fi ) \
+    && echo "DFIR tools installed"
 
 # ------------------------------------------------------------------
 # Stage 5: Final — non-root user, workspace, entrypoint

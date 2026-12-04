@@ -30,8 +30,6 @@ jobs:
       target: final
       build-args: |
         INSTALL_HERMES=false
-        INSTALL_REDTEAM=false
-        INSTALL_BLUETEAM=false
       cache: true
       cache-scope: agent-forge-base
       meta-images: deruke/agent-forge

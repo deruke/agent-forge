@@ -25,6 +25,8 @@ services:
       - "no-new-privileges:true"   # blocks sudo/setuid privilege escalation even with the sudoers line
     cap_drop: [ALL]
     cap_add: [NET_RAW]             # nmap -sS, tcpdump/tshark packet capture
+    # Layer-2 offensive tools (Responder, ARP spoofing) also need NET_ADMIN. The base stays hardened
+    # at NET_RAW; add it only when you need them:  cap_add: [NET_RAW, NET_ADMIN]
     pids_limit: 512                # fork-bomb guard
     mem_limit: 6g                  # OOM / cryptominer guard
     cpus: "4.0"

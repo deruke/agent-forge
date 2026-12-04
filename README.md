@@ -4,19 +4,18 @@ A Docker based isolation environment for cyber security operators. Has Claude Co
 
 Built for operators who want AI-assisted pentesting, incident response, and forensic analysis with a host hygiene boundary around the tooling. See [Security model](#security-model) for what that boundary does and does not do.
 
-### Build flavors
+### What's in the box
 
-agent-forge builds from a single, flag-driven Dockerfile: a lean **vanilla base** plus three
-independent, opt-in payloads you enable at build time, so you only carry what you need.
+agent-forge builds from a single Dockerfile into one batteries-included image: the AI agents plus a
+full offensive + DFIR + recon toolset, ready to work out of the gate. The only opt-in is Hermes (a
+local-model agent that adds ~6 GB).
 
-| Build | Adds | Use for |
-|-------|------|---------|
-| **base** (lean default, ~4.3 GB) | 4 AI agents (Claude/OpenCode/Codex/omp), recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto), packet capture, dual-use forensics/RE (radare2/yara/binwalk/exiftool), the package age gate | A clean AI + recon workstation |
-| **`INSTALL_HERMES`** | NousResearch Hermes agent wired to a local llama.cpp / llama-swap server | Local-model agent work |
-| **`INSTALL_REDTEAM`** | web exploitation, credential attacks, Active Directory, privesc | Offensive engagements |
-| **`INSTALL_BLUETEAM`** | memory/disk/timeline forensics, log/event analysis, malware analysis | DFIR / incident response |
+| Build | Includes | Opt-in |
+|-------|----------|--------|
+| **base** (default, ~5-6 GB) | 4 AI agents (Claude/OpenCode/Codex/omp); recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto); offensive (sqlmap/hydra/hashcat/impacket/NetExec/BloodHound/Responder/PEASS); DFIR (volatility3/sleuthkit/plaso/chainsaw/hayabusa/floss); dual-use RE (radare2/yara/binwalk/exiftool); packet capture; package age gate; agent activity logging | no |
+| **`INSTALL_HERMES`** | NousResearch Hermes agent wired to a local llama.cpp / llama-swap server (+~6 GB) | yes |
 
-Flags are independent — combine any subset. See [Build Flavors](#build-flavors-vanilla--red--blue) for the full tool breakdown and build commands.
+See [Building](#building) for the full tool breakdown and build commands.
 
 ## Quick Start
 
@@ -221,47 +220,35 @@ python3 /usr/local/lib/package-age-gate/gate.py npm express
 PACKAGE_AGE_GATE_THRESHOLD=99999 python3 /usr/local/lib/package-age-gate/gate.py pip requests
 ```
 
-## Build Flavors (vanilla / red / blue)
+## Building
 
-agent-forge builds from a single, flag-driven `Dockerfile`. The vanilla base (AI agents + recon +
-dual-use) is the default; three **independent, opt-in build flags** layer on extra payloads:
+agent-forge builds from a single `Dockerfile` into one batteries-included image. Everything (AI
+agents + recon + offensive + DFIR + dual-use RE) is installed by default. The only opt-in is Hermes:
 
-| Build arg | Default | Adds | Approx. size added |
-|-----------|---------|------|--------------------|
-| `INSTALL_HERMES`   | `false` | NousResearch Hermes agent (local llama.cpp) | ~6 GB |
-| `INSTALL_REDTEAM`  | `false` | offensive: web exploit, creds, AD, privesc | ~0.8 GB |
-| `INSTALL_BLUETEAM` | `false` | DFIR: memory/disk/timeline forensics, malware analysis | ~0.7 GB |
+| Build arg | Default | Adds |
+|-----------|---------|------|
+| `INSTALL_HERMES` | `false` | NousResearch Hermes agent (local llama.cpp), +~6 GB |
 
-The lean base is **~4.3 GB**; enabling Hermes roughly triples it (it provisions its own Python 3.11
-+ ffmpeg), which is why it's opt-in. The flags are independent — combine any subset (e.g. red **+** Hermes).
+The full base is roughly **5-6 GB**; enabling Hermes adds ~6 GB more (it provisions its own Python
+3.11 + ffmpeg), which is why it stays opt-in.
 
 ```bash
-# Vanilla base (lean default — agents + recon + dual-use, no Hermes)
+# Full base (agents + recon + offensive + DFIR + dual-use)
 docker compose up -d --build && docker compose exec forge bash
+#   ...or just: ./forge
 
-# Red team (offensive)
-docker compose -f docker-compose.yml -f docker-compose.redteam.yml up -d --build
-
-# Blue team (DFIR)
-docker compose -f docker-compose.yml -f docker-compose.blueteam.yml up -d --build
-
-# Hermes (local llama.cpp / llama-swap agent)
+# With the Hermes local-model agent
 docker compose -f docker-compose.yml -f docker-compose.hermes.yml up -d --build
-
-# Stack overlays to combine payloads (e.g. red team + Hermes)
-docker compose -f docker-compose.yml -f docker-compose.redteam.yml -f docker-compose.hermes.yml up -d --build
-
-# …or any custom combination via build args
-docker build --build-arg INSTALL_REDTEAM=true --build-arg INSTALL_HERMES=true \
-  -t agent-forge:red-hermes .
+#   ...or: docker build --build-arg INSTALL_HERMES=true -t agent-forge:hermes .
 ```
 
-> Overlays just flip the corresponding `INSTALL_*` build arg on the single Dockerfile. When stacking
-> multiple `-f` overlays, the image tag is taken from the last one listed.
+> Layer-2 offensive tools (Responder, ARP spoofing) need the `NET_ADMIN` capability on top of the
+> base `NET_RAW`. The base stays hardened at `NET_RAW`; see the note in `docker-compose.yml` to add
+> `NET_ADMIN` when you need them.
 
 ## Tool Inventory
 
-### 🧰 Vanilla base — recon + dual-use (every flavor)
+### 🧰 Recon + dual-use
 
 | Tool | Purpose |
 |------|---------|
@@ -274,12 +261,13 @@ docker build --build-arg INSTALL_REDTEAM=true --build-arg INSTALL_HERMES=true \
 | subfinder | Passive subdomain enumeration |
 | amass | Attack surface mapping and DNS enumeration |
 | tshark / tcpdump | Network packet capture and analysis |
+| ssh / scp / sftp | OpenSSH client (remote access, pivoting, file transfer) |
 | radare2 (`r2`) | CLI reverse engineering framework (dual-use) |
 | yara / yara-python | Pattern matching for malware detection (dual-use) |
 | binwalk | Firmware and binary analysis (dual-use) |
 | exiftool | File metadata extraction (dual-use) |
 
-### 🗡️ Red team overlay — offensive
+### 🗡️ Offensive tools
 
 | Tool | Purpose |
 |------|---------|
@@ -295,7 +283,7 @@ docker build --build-arg INSTALL_REDTEAM=true --build-arg INSTALL_HERMES=true \
 | responder | LLMNR/NBT-NS/mDNS poisoning |
 | linpeas / winpeas | Privilege escalation enumeration |
 
-### 🛡️ Blue team overlay — DFIR
+### 🛡️ DFIR tools
 
 | Tool | Purpose |
 |------|---------|
@@ -590,19 +578,18 @@ docker compose \
 
 ### Build Stages
 
-A single `Dockerfile` builds every flavor; the opt-in payloads are gated `RUN` blocks controlled by
-the `INSTALL_HERMES` / `INSTALL_REDTEAM` / `INSTALL_BLUETEAM` build args.
+A single `Dockerfile` builds the full image. Hermes is the one opt-in payload, a gated `RUN` block
+controlled by the `INSTALL_HERMES` build arg.
 
 1. **go-builder** — Compiles Go recon tools (gobuster, ffuf, nuclei, httpx, subfinder, amass)
 2. **base** — Ubuntu 24.04 with system packages and runtimes
 3. **ai-agents** — Claude, OpenCode, Codex, omp (always); Hermes if `INSTALL_HERMES=true`
-4. **base-tools** — Recon + dual-use (nmap, nikto, radare2, yara, binwalk, exiftool, Go binaries); red/blue payloads if their flags are set
+4. **base-tools** — Recon + dual-use + offensive + DFIR (nmap, nikto, radare2, sqlmap, impacket, volatility3, chainsaw, Go binaries, and more), all installed
 5. **final** — Non-root user setup, package age gate, workspace, entrypoint
 
-> **Image size note (measured):** the lean vanilla base is **~4.3 GB** (the omp agent adds ~285 MB
-> over the pre-omp 4.14 GB; amd64 runs a little smaller than arm64). The Hermes agent is the single
-> biggest payload (~6 GB, it provisions its own Python 3.11 + ffmpeg), which is why it's opt-in;
-> red adds ~0.8 GB and blue ~0.7 GB. Build only the flags you need.
+> **Image size note:** the full base is roughly **~5-6 GB** (AI agents + recon + offensive + DFIR +
+> dual-use; amd64 runs a little smaller than arm64). The Hermes agent is the single biggest payload
+> (~6 GB, it provisions its own Python 3.11 + ffmpeg), which is why it stays opt-in.
 
 ### Versioning & Reproducibility
 
@@ -625,15 +612,11 @@ docker pull deruke/agent-forge:latest
 ## Build Locally
 
 ```bash
-# Vanilla base (lean default)
-docker build -t agent-forge:base .
+# Full base (everything except Hermes)
+docker build -t agent-forge:latest .
 
-# Flavored builds via opt-in flags (combine any subset)
-docker build --build-arg INSTALL_REDTEAM=true  -t agent-forge:redteam  .
-docker build --build-arg INSTALL_BLUETEAM=true -t agent-forge:blueteam .
-docker build --build-arg INSTALL_HERMES=true   -t agent-forge:hermes   .
-docker build --build-arg INSTALL_BLUETEAM=true --build-arg INSTALL_HERMES=true \
-  -t agent-forge:blue-hermes .
+# With the Hermes local-model agent
+docker build --build-arg INSTALL_HERMES=true -t agent-forge:hermes .
 
 # Multi-arch base (push to registry)
 docker buildx create --name forge-builder --use
