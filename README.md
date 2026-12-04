@@ -95,8 +95,8 @@ Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired t
 
 ## Agent activity logging
 
-Every AI agent's activity is logged by default — model input/output, tool calls, and reasoning
-(where the agent exposes it) — as redacted NDJSON under `./workspace/.agent-logs/` (host-visible, one
+Every AI agent's activity is logged by default: model input/output, tool calls, and reasoning
+(where the agent exposes it), as redacted NDJSON under `./workspace/.agent-logs/` (host-visible, one
 file per agent). It's powered by [numbat](https://github.com/perplexityai/numbat), which ships in
 every build and is wired for all agents at container start.
 
@@ -104,12 +104,12 @@ every build and is wired for all agents at container start.
 # on the host, after a session
 ls ./workspace/.agent-logs/        # opencode.ndjson, pi.ndjson (omp), claude.ndjson, codex.ndjson
 
-# inside the container — analyze later
+# inside the container: analyze later
 numbat timeline --agent opencode   # chronological session reconstruction
 numbat scan --agent opencode       # run detection rules over the activity
 ```
 
-- **Captured:** `session.start`, `prompt.user` (model input), `message.assistant` (model output), `command.exec`/`command.result` (tools) — tagged with model, provider, session, and timestamp.
+- **Captured:** `session.start`, `prompt.user` (model input), `message.assistant` (model output), `command.exec`/`command.result` (tools), tagged with model, provider, session, and timestamp.
 - **Chain-of-thought** is captured where the agent source-exposes it; hidden/redacted reasoning (e.g. zero-data-retention models) cannot be reconstructed by anything client-side.
 - **Redaction:** content is bounded and redacted (no raw secrets/PII).
 - **Clean room:** set `AGENT_LOGGING=false` in `.env` to disable. Logs live in the workspace mount; delete `./workspace/.agent-logs/` to wipe.

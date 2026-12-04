@@ -81,7 +81,7 @@ if [ -n "${DO_API_KEY:-}" ]; then
     echo "  DigitalOcean inference: DO_API_KEY set, 'do' provider ready (e.g. oc -m do/glm-5.3 ...)"
 fi
 
-# Agent activity logging (numbat) — capture model input/output, tool calls, and reasoning (where the
+# Agent activity logging (numbat): capture model input/output, tool calls, and reasoning (where the
 # agent source-exposes it) for every AI agent, as host-visible NDJSON under ~/workspace/.agent-logs/.
 # Default ON; set AGENT_LOGGING=false in .env for a clean room. Content is bounded + redacted (no raw
 # secrets/PII). Analyze later with `numbat timeline` / `numbat scan`. Hidden/redacted model
