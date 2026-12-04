@@ -584,7 +584,7 @@ controlled by the `INSTALL_HERMES` build arg.
 1. **go-builder** — Compiles Go recon tools (gobuster, ffuf, nuclei, httpx, subfinder, amass)
 2. **base** — Ubuntu 24.04 with system packages and runtimes
 3. **ai-agents** — Claude, OpenCode, Codex, omp (always); Hermes if `INSTALL_HERMES=true`
-4. **base-tools** — Recon + dual-use + offensive + DFIR (nmap, nikto, radare2, sqlmap, impacket, volatility3, chainsaw, Go binaries, and more), all installed
+4. **base-tools**: Recon + dual-use + offensive + DFIR (nmap, nikto, radare2, sqlmap, impacket, volatility3, chainsaw, Go binaries, and more), all installed
 5. **final** — Non-root user setup, package age gate, workspace, entrypoint
 
 > **Image size note:** the full base is roughly **~5-6 GB** (AI agents + recon + offensive + DFIR +
