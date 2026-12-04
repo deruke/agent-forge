@@ -93,6 +93,28 @@ What it does **not** do (yet): contain a genuinely hostile or prompt-injected ag
 
 Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired to a **local llama.cpp server on your host** — no cloud API key required. See [Local Models](#local-models-ollama--llamacpp) for the one host-side requirement.
 
+## Agent activity logging
+
+Every AI agent's activity is logged by default — model input/output, tool calls, and reasoning
+(where the agent exposes it) — as redacted NDJSON under `./workspace/.agent-logs/` (host-visible, one
+file per agent). It's powered by [numbat](https://github.com/perplexityai/numbat), which ships in
+every build and is wired for all agents at container start.
+
+```bash
+# on the host, after a session
+ls ./workspace/.agent-logs/        # opencode.ndjson, pi.ndjson (omp), claude.ndjson, codex.ndjson
+
+# inside the container — analyze later
+numbat timeline --agent opencode   # chronological session reconstruction
+numbat scan --agent opencode       # run detection rules over the activity
+```
+
+- **Captured:** `session.start`, `prompt.user` (model input), `message.assistant` (model output), `command.exec`/`command.result` (tools) — tagged with model, provider, session, and timestamp.
+- **Chain-of-thought** is captured where the agent source-exposes it; hidden/redacted reasoning (e.g. zero-data-retention models) cannot be reconstructed by anything client-side.
+- **Redaction:** content is bounded and redacted (no raw secrets/PII).
+- **Clean room:** set `AGENT_LOGGING=false` in `.env` to disable. Logs live in the workspace mount; delete `./workspace/.agent-logs/` to wipe.
+- **Use it for** performance review (what the agent did, tool/token patterns) or security analysis (numbat's rules engine + forensic `case` bundles).
+
 ## Package Age Gate (Supply Chain Defense)
 
 A runtime safety feature that blocks agents from installing packages published less than 7 days ago. Combats supply chain attacks — typosquatting, dependency confusion, and malicious new-package campaigns.

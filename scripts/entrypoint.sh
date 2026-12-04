@@ -81,11 +81,39 @@ if [ -n "${DO_API_KEY:-}" ]; then
     echo "  DigitalOcean inference: DO_API_KEY set, 'do' provider ready (e.g. oc -m do/glm-5.3 ...)"
 fi
 
-# Optional: pre-wire numbat's OpenCode monitoring plugin (observe-only). Off by default so the
-# M6 lab installs it as a hands-on step. Flip NUMBAT_AUTOWIRE=true in .env to make it turnkey.
-if [ "${NUMBAT_AUTOWIRE:-false}" = "true" ] && command -v numbat >/dev/null 2>&1; then
-    if numbat hook install --agent opencode --emit all >/dev/null 2>&1; then
-        echo "  numbat: OpenCode monitoring plugin wired (observe-only)"
+# Agent activity logging (numbat) — capture model input/output, tool calls, and reasoning (where the
+# agent source-exposes it) for every AI agent, as host-visible NDJSON under ~/workspace/.agent-logs/.
+# Default ON; set AGENT_LOGGING=false in .env for a clean room. Content is bounded + redacted (no raw
+# secrets/PII). Analyze later with `numbat timeline` / `numbat scan`. Hidden/redacted model
+# chain-of-thought (e.g. zero-data-retention models) can't be captured client-side. set -e-safe:
+# every install is guarded by an `if`; a non-writable ~/workspace just skips cleanly.
+if [ "${AGENT_LOGGING:-true}" = "true" ] && command -v numbat >/dev/null 2>&1; then
+    _logdir="$HOME/workspace/.agent-logs"
+    if mkdir -p "$_logdir" 2>/dev/null; then
+        _wired=""
+        for _ag in opencode claude codex pi; do
+            if numbat hook install --agent "$_ag" --emit all --content full --include-reasoning \
+                 --output file --output-file "$_logdir/${_ag}.ndjson" >/dev/null 2>&1; then
+                _wired="$_wired $_ag"
+            fi
+        done
+        # omp (oh-my-pi) is a Pi fork that loads ~/.omp/agent/extensions/, not ~/.pi/. Mirror the pi
+        # extension so omp sessions are captured too (shares pi.ndjson).
+        if [ -f "$HOME/.pi/agent/extensions/numbat.ts" ] && mkdir -p "$HOME/.omp/agent/extensions" 2>/dev/null; then
+            if cp "$HOME/.pi/agent/extensions/numbat.ts" "$HOME/.omp/agent/extensions/numbat.ts" 2>/dev/null; then
+                _wired="$_wired omp"
+            fi
+        fi
+        # Hermes is opt-in (INSTALL_HERMES); only wire it when present, and auto-accept its hooks.
+        if command -v hermes >/dev/null 2>&1; then
+            if numbat hook install --agent hermes --accept-hooks --emit all --content full --include-reasoning \
+                 --output file --output-file "$_logdir/hermes.ndjson" >/dev/null 2>&1; then
+                _wired="$_wired hermes"
+            fi
+        fi
+        echo "  Agent logging ON: numbat ->${_wired:- none} (NDJSON in ~/workspace/.agent-logs/; AGENT_LOGGING=false to disable)"
+    else
+        echo "  Agent logging: ~/workspace not writable by operator; skipped (chown ./workspace or set AGENT_LOGGING=false)"
     fi
 fi
 
