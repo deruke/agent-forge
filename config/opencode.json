@@ -34,7 +34,7 @@
         "gpt-6-astra": { "name": "GPT-6 Astra (LiteLLM)" },
         "gpt-oss-120b": { "name": "gpt-oss-120b (LiteLLM, open weight)", "limit": { "context": 128000, "output": 128000 } },
         "nemotron-super": { "name": "Nemotron Super (LiteLLM)" },
-        "ergo-1": { "name": "Amazon Ergo 1.0 (LiteLLM, Bedrock)", "limit": { "context": 1000000, "output": 131072 } }
+        "ergo-1": { "name": "Amazon Ergo 1.0 (LiteLLM, Bedrock)", "limit": { "context": 1000000, "output": 131072 }, "cost": { "input": 1.10, "output": 3.30, "cache_read": 0.033, "cache_write": 1.375 } }
       }
     },
     "do": {
