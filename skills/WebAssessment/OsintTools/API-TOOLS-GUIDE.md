@@ -154,7 +154,7 @@ OSINT_INDUSTRIES_API_KEY=your_actual_osint_industries_key_here
 ### Step 5: Test Your Setup
 
 ```bash
-cd ~/.claude/skills/Webassessment/osint-tools/
+cd ~/.claude/skills/WebAssessment/osint-tools/
 python3 osint-api-tools.py --test
 ```
 

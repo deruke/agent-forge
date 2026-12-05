@@ -23,7 +23,7 @@ Compiles all engagement findings, phase outputs, and audit data into a comprehen
 ## Prerequisites
 
 - Completed assessment phases (findings in engagement directory)
-- Engagement directory at `~/.claude/skills/WebAssessment/Data/{client}-{date}/`
+- Engagement directory at `~/workspace/{client}-{date}/`
 - At minimum, findings/ directory must contain finding files
 
 

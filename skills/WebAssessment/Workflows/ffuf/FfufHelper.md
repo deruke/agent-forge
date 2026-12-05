@@ -4,7 +4,7 @@
 The FFUF helper script (`ffuf_helper.py`) automates common web fuzzing tasks and provides batch processing capabilities for penetration testing workflows.
 
 ## Location
-`~/.claude/skills/Webassessment/ffuf-helper.py`
+`~/.claude/skills/WebAssessment/ffuf-helper.py`
 
 ## Purpose
 - Automate repetitive fuzzing tasks
@@ -128,7 +128,7 @@ python ffuf_helper.py \
 ## Configuration
 
 ### Wordlists
-The helper uses wordlists from `~/.claude/skills/Webassessment/ffuf-resources/`:
+The helper uses wordlists from `~/.claude/skills/WebAssessment/ffuf-resources/`:
 - `common-directories.txt` - Common web directories
 - `common-files.txt` - Common file names
 - `subdomains.txt` - Subdomain wordlist
@@ -202,6 +202,6 @@ python ffuf_helper.py \
 
 ## See Also
 
-- Main FFUF guide: `~/.claude/skills/Webassessment/Workflows/ffuf/ffuf-guide.md`
-- Pentest methodology: `~/.claude/skills/Webassessment/Workflows/pentest/master-methodology.md`
-- Wordlist resources: `~/.claude/skills/Webassessment/ffuf-resources/`
+- Main FFUF guide: `~/.claude/skills/WebAssessment/Workflows/ffuf/ffuf-guide.md`
+- Pentest methodology: `~/.claude/skills/WebAssessment/Workflows/pentest/master-methodology.md`
+- Wordlist resources: `~/.claude/skills/WebAssessment/ffuf-resources/`

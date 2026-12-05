@@ -86,7 +86,7 @@ Do not continue until user provides explicit authorization. Record:
 Create the engagement directory structure:
 
 ```bash
-ENGAGEMENT_DIR=~/.claude/skills/WebAssessment/Data/{CLIENT_NAME}-{ENGAGEMENT_DATE}
+ENGAGEMENT_DIR=~/workspace/{CLIENT_NAME}-{ENGAGEMENT_DATE}
 mkdir -p "$ENGAGEMENT_DIR"/{recon,understanding,threat-model,testing/{auth,injection,access-control,api,advanced},findings,report}
 ```
 
@@ -557,7 +557,7 @@ Spawn a Pentester agent:
 > Read the AI detection data from {ENGAGEMENT_DIR}/recon/ai-detected.md.
 > Output findings to {ENGAGEMENT_DIR}/testing/advanced/ai-ml/.
 > Create finding files in {ENGAGEMENT_DIR}/findings/.
-> For deep prompt injection testing, delegate to ~/.claude/skills/PromptInjection/SKILL.md.
+> For deep prompt injection testing, a dedicated PromptInjection skill exists but is not bundled in agent-forge.
 
 ### 5.3 WAF Deep Testing (Conditional)
 If `{ENGAGEMENT_DIR}/recon/waf-detected.md` exists AND Phase 4 agents reported WAF blocking:

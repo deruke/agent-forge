@@ -83,7 +83,7 @@ Many companies run direct bug bounty programs:
 ### 3. Reconnaissance Initiation
 ```bash
 # Use bug bounty automation tool
-cd ~/.claude/skills/Webassessment/bug-bounty-tool
+cd ~/.claude/skills/WebAssessment/bug-bounty-tool
 ./bounty.sh recon [program-id]
 
 # Manual recon workflow
@@ -96,7 +96,7 @@ cd ~/.claude/skills/Webassessment/bug-bounty-tool
 
 ### 4. Vulnerability Testing
 Follow standard pentest methodology:
-- See: `~/.claude/skills/Webassessment/Workflows/pentest/master-methodology.md`
+- See: `~/.claude/skills/WebAssessment/Workflows/pentest/master-methodology.md`
 - Focus on high-severity issues
 - Document proof-of-concepts thoroughly
 
@@ -181,7 +181,7 @@ Brief overview of the vulnerability (2-3 sentences)
 ## Automation Tool
 
 ### Tool Location
-`~/.claude/skills/Webassessment/bug-bounty-tool/`
+`~/.claude/skills/WebAssessment/bug-bounty-tool/`
 
 ### Features
 - Track active programs
@@ -191,7 +191,7 @@ Brief overview of the vulnerability (2-3 sentences)
 - Report management
 
 ### Usage
-See: `~/.claude/skills/Webassessment/Workflows/bug-bounty/automation-tool.md`
+See: `~/.claude/skills/WebAssessment/Workflows/bug-bounty/automation-tool.md`
 
 ## Resources
 
@@ -230,7 +230,7 @@ See: `~/.claude/skills/Webassessment/Workflows/bug-bounty/automation-tool.md`
 
 ## See Also
 
-- Automation tool docs: `~/.claude/skills/Webassessment/Workflows/bug-bounty/AutomationTool.md`
-- Pentest methodology: `~/.claude/skills/Webassessment/Workflows/pentest/MasterMethodology.md`
-- Reconnaissance workflow: `~/.claude/skills/Webassessment/Workflows/pentest/Reconnaissance.md`
-- Exploitation workflow: `~/.claude/skills/Webassessment/Workflows/pentest/Exploitation.md`
+- Automation tool docs: `~/.claude/skills/WebAssessment/Workflows/bug-bounty/AutomationTool.md`
+- Pentest methodology: `~/.claude/skills/WebAssessment/Workflows/pentest/MasterMethodology.md`
+- Reconnaissance workflow: `~/.claude/skills/WebAssessment/Workflows/pentest/Reconnaissance.md`
+- Exploitation workflow: `~/.claude/skills/WebAssessment/Workflows/pentest/Exploitation.md`

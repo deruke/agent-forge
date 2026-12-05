@@ -148,6 +148,6 @@ bun ~/.claude/skills/Recon/Tools/EndpointDiscovery.ts https://target.com
 ## Output Location
 
 Save understanding document to:
-`~/.claude/skills/Webassessment/Data/{client}/understanding.md`
+`~/workspace/{client}/understanding.md`
 
 Or return inline for immediate use in threat modeling.

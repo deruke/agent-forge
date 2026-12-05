@@ -15,7 +15,7 @@ User: "Do passive recon on example.com"
      - Subdomain discovery (47 found)
      - IP mapping (3 unique IPs)
 
-Report: ~/.claude/MEMORY/WORK/{current_work}/scratch/recon-example-com/
+Report: ~/workspace/{current_work}/scratch/recon-example-com/
 ```
 
 ### IP Address Investigation
@@ -262,11 +262,7 @@ for (const ip of ips) {
 - IPInfo API (environment variable)
 
 ### For Active Recon
-Requires **security MCP profile**:
-```bash
-~/.claude/MCPs/swap-mcp security
-# Restart Claude Code
-```
+No MCP profile swap needed: the active-recon tools (naabu, httpx, nmap, dnsx, katana) are native binaries in agent-forge. Run them directly. Active scanning requires explicit authorization and in-scope targets.
 
 **Security profile includes:**
 - httpx (HTTP probing)
@@ -276,8 +272,8 @@ Requires **security MCP profile**:
 ## Output Formats
 
 ### Report Locations
-- **Iterative Work:** `~/.claude/MEMORY/WORK/{current_work}/scratch/` (tied to work item for learning)
-- **Formal Assessments:** `~/.claude/MEMORY/RESEARCH/YYYY-MM/`
+- **Iterative Work:** `~/workspace/{current_work}/scratch/` (tied to work item for learning)
+- **Formal Assessments:** `~/workspace/YYYY-MM/`
 
 ### Report Structure
 - Executive summary

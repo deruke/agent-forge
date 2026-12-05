@@ -29,7 +29,7 @@ Automatically tracks new bug bounty programs across HackerOne, Bugcrowd, Intigri
 ## 📦 Installation
 
 ```bash
-cd ~/.claude/skills/hacking/bug-bounties
+cd ~/workspace/bug-bounty
 bun install
 ./bounty.sh init
 ```

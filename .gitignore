@@ -12,6 +12,11 @@ skills/*
 !skills/Recon
 !skills/WebAssessment
 !skills/BinaryAnalysis
+# Guard: never commit engagement / run output, even inside a curated skill's Data dir.
+skills/**/Data/
+# ...except the curated reference data that legitimately ships with Recon.
+!skills/Recon/Data/
+!skills/Recon/Data/**
 
 # ── Workspace artifacts (may contain engagement / personal data) ──
 workspace/

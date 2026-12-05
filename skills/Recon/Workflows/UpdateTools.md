@@ -52,7 +52,7 @@ Project Discovery tools managed by pdtm:
 ## API Key Configuration
 
 Keys are stored in:
-- `~/.claude/.env` - PAI environment variables
+- `.env` - provider keys and env vars (loaded into the container environment)
 - `~/.config/subfinder/provider-config.yaml` - Subfinder sources
 
 To authenticate with PDCP (ProjectDiscovery Cloud Platform):

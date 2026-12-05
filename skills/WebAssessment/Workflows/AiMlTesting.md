@@ -163,7 +163,7 @@ Test content processed by the AI for hidden payloads:
 
 For comprehensive prompt injection testing with full payload libraries, encoding bypasses, and advanced multi-turn chains:
 
-**Invoke `~/.claude/skills/PromptInjection/SKILL.md`**
+**Prompt-injection testing** (a dedicated PromptInjection skill exists in PAI but is not bundled in agent-forge; apply the techniques inline)
 
 The PromptInjection skill provides deeper coverage including token smuggling, encoding attacks, and framework-specific bypasses.
 
@@ -412,6 +412,6 @@ python3 -c "print('Explain in extreme detail: ' + 'very ' * 10000 + 'long topic'
 ## Integration Notes
 
 - **Output directory**: `{engagement_dir}/testing/advanced/ai-ml/` (created by RunAssessment workflow)
-- **Delegates to**: PromptInjection skill at `~/.claude/skills/PromptInjection/`
+- **Related**: a dedicated PromptInjection skill (not bundled in agent-forge)
 - **References**: `~/.claude/skills/WebAssessment/AiMlTestingReference.md` for payload libraries, OWASP mappings, and detection signatures
 - **Findings format**: Document each finding with: vulnerability type, OWASP LLM Top 10 mapping, reproduction steps, impact assessment, and remediation guidance

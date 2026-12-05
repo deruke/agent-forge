@@ -206,10 +206,10 @@ ASN and BGP reconnaissance:
 - `nslookup` - DNS resolution
 - `curl` - HTTP requests, API calls
 
-**MCP Tools** (security profile required)
+**Active-scan tools** (native binaries, no MCP profile needed)
 - `httpx` - HTTP probing and technology detection
-- `naabu` - Port scanning
-- Note: Requires security MCP profile (`~/.claude/MCPs/swap-mcp security`)
+- `naabu` - Port scanning (connect-scan)
+- `dnsx` / `katana` - DNS toolkit and JS-aware crawler
 
 ### Future Tool Integration
 
@@ -349,21 +349,12 @@ Located in `tools/` directory:
 ```
 
 Reports saved to:
-- **Work scratch/** (`~/.claude/MEMORY/WORK/{current_work}/scratch/`) - For iterative artifacts during investigation
-- **MEMORY/RESEARCH/** (`~/.claude/MEMORY/RESEARCH/YYYY-MM/`) - For pentest engagements and formal assessments
+- **`~/workspace/{engagement}/scratch/`** - For iterative artifacts during investigation
+- **`~/workspace/{engagement}/`** - For pentest engagements and formal assessments (host-visible via `./workspace`, gitignored)
 
-## MCP Profile Requirements
+## Tool Availability
 
-**For passive recon:** No special MCP profile needed
-
-**For active recon:** Requires security MCP profile
-```bash
-# Switch to security profile
-~/.claude/MCPs/swap-mcp security
-
-# Restart Claude Code to apply
-# Then run active reconnaissance
-```
+In agent-forge every recon tool (nmap, naabu, dnsx, katana, httpx, nuclei, subfinder, amass, and more) is a native binary baked into the image. No MCP profile or tool-swap is needed: run them directly. Active scanning still requires explicit authorization and in-scope targets.
 
 Security profile includes:
 - httpx (HTTP probing)
@@ -407,7 +398,7 @@ Assistant: Activating recon skill with passive-recon workflow.
      [Performs WHOIS, DNS, cert transparency, IPInfo]
      [Generates report in scratchpad]
 
-     Report: ~/.claude/MEMORY/WORK/{current_work}/scratch/recon-example-com/
+     Report: ~/workspace/{current_work}/scratch/recon-example-com/
 ```
 
 ### Example 2: IP Investigation with Active Scan
@@ -482,8 +473,8 @@ Assistant: Activating OSINT skill...
 ## Related Documentation
 
 **Security Skills:**
-- `~/.claude/skills/OSINT/` - Entity and people reconnaissance
-- `~/.claude/skills/Webassessment/` - Web application testing
+- OSINT (entity and people reconnaissance) - complementary skill, not bundled in agent-forge
+- `~/.claude/skills/WebAssessment/` - Web application testing
 
 **Tool Documentation:**
 - IPInfo API: https://ipinfo.io/developers

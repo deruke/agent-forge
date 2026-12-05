@@ -18,10 +18,10 @@ export const CONFIG = {
 
   // Local paths
   paths: {
-    root: '~/.claude/skills/hacking/bug-bounties',
-    state: '~/.claude/skills/hacking/bug-bounties/state.json',
-    cache: '~/.claude/skills/hacking/bug-bounties/cache',
-    logs: '~/.claude/skills/hacking/bug-bounties/logs',
+    root: '~/workspace/bug-bounty',
+    state: '~/workspace/bug-bounty/state.json',
+    cache: '~/workspace/bug-bounty/cache',
+    logs: '~/workspace/bug-bounty/logs',
   },
 
   // GitHub API

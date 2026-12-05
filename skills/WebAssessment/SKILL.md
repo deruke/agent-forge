@@ -80,8 +80,10 @@ RunAssessment uses the same orchestration pattern as ExternalPentest:
 
 ## Engagement Data Structure
 
+Engagement output goes under `~/workspace` (mounted to the host `./workspace`, persistent across rebuilds, host-visible, and gitignored). Never write engagement data inside the skill directory: that path is baked into the image, ephemeral, and not meant for client data.
+
 ```
-~/.claude/skills/WebAssessment/Data/{client}-{YYYY-MM-DD}/
+~/workspace/{client}-{YYYY-MM-DD}/
 ├── audit.jsonl           # Tool execution audit trail
 ├── scope.md              # Engagement scope
 ├── recon/                # Phase 1: Reconnaissance

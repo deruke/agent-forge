@@ -6,20 +6,6 @@ license: Complete terms in LICENSE.txt
 
 # Web Application Testing
 
-## 🎯 Load Full PAI Context
-
-**Before starting any task with this skill, load complete PAI context:**
-
-`read ~/.claude/skills/PAI/SKILL.md`
-
-This provides access to:
-- Complete contact list (Angela, Bunny, Saša, Greg, team members)
-- Stack preferences (TypeScript>Python, bun>npm, uv>pip)
-- Security rules and repository safety protocols
-- Response format requirements (structured emoji format)
-- Voice IDs for agent routing (ElevenLabs)
-- Personal preferences and operating instructions
-
 To test local web applications, write native Python Playwright scripts.
 
 **Helper Scripts Available**:
