@@ -7,7 +7,11 @@
 .hermes/.env
 
 # ── Skills ───────────────────────────────────────────────
-skills/
+# Private by default: only the curated, public-clean skills below ship.
+skills/*
+!skills/Recon
+!skills/WebAssessment
+!skills/BinaryAnalysis
 
 # ── Workspace artifacts (may contain engagement / personal data) ──
 workspace/

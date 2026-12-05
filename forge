@@ -7,6 +7,7 @@
 #   ./forge build     rebuild the image and bring it up
 #   ./forge stop      tear the stack down
 #   ./forge wipe      stop the stack and wipe the persistent opencode data volume (session history + stats)
+#   ./forge skill     list the shipped security skills (or print one:  ./forge skill Recon)
 #   ./forge <cmd...>  run an arbitrary command inside the container (e.g. ./forge nmap -sV host)
 #
 # The default model is chosen from whichever provider keys you put in .env (see entrypoint.sh).
@@ -43,6 +44,16 @@ case "$cmd" in
       [yY]|[yY][eE][sS]) docker compose down -v && echo "Wiped. Run ./forge to start fresh." ;;
       *) echo "Cancelled." ;;
     esac
+    ;;
+  skill)
+    docker compose up -d >/dev/null
+    _name="${2:-}"
+    if [ -z "$_name" ]; then
+      echo "Shipped skills (view one with: ./forge skill <name>):"
+      docker compose exec -T forge bash -lc 'ls -1 ~/.claude/skills 2>/dev/null | sed "s/^/  - /" || echo "  (none found — rebuild with ./forge build)"'
+    else
+      docker compose exec -T forge bash -lc "cat ~/.claude/skills/$_name/SKILL.md 2>/dev/null || { echo \"No skill named '$_name'. Available:\"; ls -1 ~/.claude/skills | sed 's/^/  - /'; }"
+    fi
     ;;
   *)
     docker compose up -d

@@ -28,6 +28,14 @@ RUN go install github.com/projectdiscovery/httpx/cmd/httpx@v1.9.0
 RUN go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.14.0
 # amass v4 is in maintenance (v5 exists under .../amass/v5); pin newest v4 tag.
 RUN go install github.com/owasp-amass/amass/v4/...@v4.2.0
+# Recon tools the shipped Recon/WebAssessment skills invoke. naabu builds connect-scan-only under
+# CGO_ENABLED=0, which matches the container's NET_RAW-only hardening. Pinned to the versions verified
+# in the shipped image (bump deliberately).
+RUN go install github.com/projectdiscovery/dnsx/cmd/dnsx@v1.3.1
+RUN go install github.com/projectdiscovery/naabu/v2/cmd/naabu@v2.8.0
+RUN go install github.com/projectdiscovery/katana/cmd/katana@v1.9.0
+RUN go install github.com/lc/gau/v2/cmd/gau@v2.2.4
+RUN go install github.com/hahwul/dalfox/v2@v2.13.1
 
 # ------------------------------------------------------------------
 # Stage 2: Base — Ubuntu 24.04, system packages, runtimes
@@ -169,6 +177,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Recon & scanning
     nmap \
     nikto \
+    masscan \
     # Remote access (ssh, scp, sftp, ssh-keygen)
     openssh-client \
     # Packet capture (general network visibility)
@@ -188,6 +197,11 @@ COPY --from=go-builder /go/bin/nuclei     /usr/local/bin/
 COPY --from=go-builder /go/bin/httpx      /usr/local/bin/
 COPY --from=go-builder /go/bin/subfinder  /usr/local/bin/
 COPY --from=go-builder /go/bin/amass      /usr/local/bin/
+COPY --from=go-builder /go/bin/dnsx       /usr/local/bin/
+COPY --from=go-builder /go/bin/naabu      /usr/local/bin/
+COPY --from=go-builder /go/bin/katana     /usr/local/bin/
+COPY --from=go-builder /go/bin/gau        /usr/local/bin/
+COPY --from=go-builder /go/bin/dalfox     /usr/local/bin/
 
 # --- yara-python bindings (dual-use; pairs with the yara CLI above) ---
 RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed \
@@ -269,8 +283,16 @@ RUN mkdir -p /home/operator/workspace /home/operator/.claude/skills /home/operat
 # Copy config files
 COPY config/.bashrc      /home/operator/.bashrc
 COPY config/.tmux.conf   /home/operator/.tmux.conf
+# Default curl to a browser User-Agent (operator user). Overridable per-call with -A / -H.
+COPY --chown=operator:operator config/curlrc /home/operator/.curlrc
 COPY config/motd.txt     /etc/motd
 COPY config/opencode.json /home/operator/.opencode-template.json
+# Shipped opencode agents: the multi-model `research` orchestrator + its GLM/DeepSeek subagents.
+#   opencode run --agent research "your question"   (needs the SearXNG overlay for the web layer)
+COPY --chown=operator:operator config/opencode-agents/ /home/operator/.config/opencode/agent/
+# Shipped security skills (curated, public-clean): Recon, WebAssessment, BinaryAnalysis.
+# Claude Code auto-discovers these; other agents read them via './forge skill <name>'.
+COPY --chown=operator:operator skills/ /home/operator/.claude/skills/
 
 # OpenCode LiteLLM provider fragment — entrypoint.sh merges this into the seeded opencode.json ONLY
 # when LITELLM_BASE_URL + LITELLM_API_KEY are set. Uses {env:...} refs (no endpoint/key baked in).

@@ -5,9 +5,10 @@ that improve clarity, safety, or the lab experience are welcome.
 
 ## Ground rules
 
-- **Never commit secrets or engagement data.** `.env`, `skills/`, and `workspace/` are gitignored
-  for a reason — they can hold API keys and real client data. Do not force-add them. CI runs a
-  secret scan (see `.github/workflows/secret-scan.yml`) on every push and PR.
+- **Never commit secrets or engagement data.** `.env` and `workspace/` are gitignored, and `skills/`
+  tracks only the three curated public skills (everything else under it stays ignored). These paths
+  can hold API keys and real client data, so do not force-add them. CI runs a secret scan (see
+  `.github/workflows/secret-scan.yml`) on every push and PR.
 - **Keep the image lean.** The base image targets a few GB. Heavy or niche tools belong in a
   compose overlay (see `docker-compose.*.yml`), not the base `Dockerfile`.
 - **Pin for reproducibility, track latest for detections.** Runtimes, language tools, and the AI

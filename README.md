@@ -86,7 +86,7 @@ agent-forge is a **containment boundary**: it contains the blast radius of runni
 - **Privilege:** `no-new-privileges:true` blocks sudo/setuid escalation; Linux capabilities are dropped to the minimum (`NET_RAW` for packet tooling; add `NET_ADMIN` yourself only when you need layer-2 tools like Responder).
 - **Resources:** per-container `mem_limit` / `cpus` / `pids_limit` cap a runaway or hostile process (fork bomb, cryptominer).
 - **Supply chain:** the [package age gate](#package-age-gate-supply-chain-defense) blocks installs of packages published in the last 7 days.
-- **Data:** `.env`, `skills/`, and `workspace/` are gitignored. OpenCode session history and cost/context stats persist in a named `opencode-data` volume across rebuilds; wipe it any time with `./forge wipe` (your `./workspace` files are untouched).
+- **Data:** `.env` and `workspace/` are gitignored, and under `skills/` only the three curated public skills are tracked (your own skills stay ignored). OpenCode session history and cost/context stats persist in a named `opencode-data` volume across rebuilds; wipe it any time with `./forge wipe` (your `./workspace` files are untouched).
 
 What it does **not** contain (yet):
 
@@ -96,6 +96,10 @@ What it does **not** contain (yet):
 Treat the agent as trusted-but-fallible, not adversarial.
 
 Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired to a **local llama.cpp server on your host** — no cloud API key required. See [Local Models](#local-models-ollama--llamacpp) for the one host-side requirement.
+
+### Request hygiene
+
+Inside the container, `curl` defaults to a browser User-Agent (via a baked `~/.curlrc`), so ad-hoc requests and recon traffic do not trivially fingerprint as `curl`. Any explicit `-A` / `-H "User-Agent:"` on the command line overrides it, so tools that set their own UA are unaffected.
 
 ## Agent activity logging
 
@@ -265,6 +269,11 @@ docker compose -f docker-compose.yml -f docker-compose.hermes.yml up -d --build
 | ffuf | Web fuzzing (dirs, parameters, vhosts) |
 | subfinder | Passive subdomain enumeration |
 | amass | Attack surface mapping and DNS enumeration |
+| dnsx | Fast DNS toolkit: resolution, records, filtering |
+| naabu | Fast port scanner (connect-scan mode) |
+| katana | JS-aware web crawler and endpoint discovery |
+| masscan | High-speed large-range port scanning |
+| gau | Fetch known URLs from web archives (getallurls) |
 | tshark / tcpdump | Network packet capture and analysis |
 | ssh / scp / sftp | OpenSSH client (remote access, pivoting, file transfer) |
 | radare2 (`r2`) | CLI reverse engineering framework (dual-use) |
@@ -277,6 +286,7 @@ docker compose -f docker-compose.yml -f docker-compose.hermes.yml up -d --build
 | Tool | Purpose |
 |------|---------|
 | sqlmap | SQL injection detection and exploitation |
+| dalfox | XSS scanning and parameter analysis |
 | hydra | Online password brute-forcing |
 | john | Offline password cracking (John the Ripper) |
 | hashcat | GPU-accelerated hash cracking |
@@ -439,11 +449,58 @@ id/URL override via `HERMES_LOCAL_MODEL` / `HERMES_LOCAL_URL`. Changes take effe
 
 ## Skills
 
-Skills are **not** shipped in this repo. To use your host PAI / Claude Code skills inside the container, add your own bind mount in `docker-compose.yml` (e.g. `~/.claude/skills:/home/operator/.claude/skills:ro`), or `docker cp` them into a running container.
+agent-forge ships three curated, public-clean security skills, baked into the image at `~/.claude/skills` and ready on build:
+
+| Skill | What it does | Pairs with |
+|-------|--------------|------------|
+| **Recon** | Infrastructure and network reconnaissance: domain / IP / netblock enumeration, subdomain discovery, port and service mapping, content discovery | nmap, naabu, dnsx, nuclei, httpx, katana, subfinder, amass, masscan, ffuf, gobuster |
+| **WebAssessment** | Web application security assessment: methodology, threat modeling, ffuf fuzzing, cloud-native and AI/ML testing references | sqlmap, ffuf, dalfox, gau, katana, nikto, httpx |
+| **BinaryAnalysis** | Suspicious-binary and malware triage: PE / DLL / EXE static analysis, IOC extraction, import-hash, threat scoring | radare2, yara, floss, binwalk |
+
+**How the agents use them:**
+
+- **Claude Code** (`claude`) auto-discovers skills in `~/.claude/skills` and invokes them by trigger.
+- **OpenCode / Codex / omp** do not read Claude's skill format. Hand them a skill as a plain runbook:
+
+```bash
+./forge skill                # list the shipped skills
+./forge skill Recon          # print a skill's SKILL.md to read or pipe into an agent
+```
+
+These three are generic, field-tested methodology scrubbed of any engagement-specific content. They are a competent starting point, not a replacement for operator judgment.
+
+**Bring your own skills.** Only these three ship; everything else under `skills/` stays gitignored. To add your own host skills, bind-mount them in `docker-compose.yml` (`~/.claude/skills:/home/operator/.claude/skills:ro`) or `docker cp` them into a running container.
+
+### Multi-model research
+
+A `research` agent fans a question out across **two different models on one provider** (DigitalOcean's GLM-5.3 and DeepSeek V4 Pro) in parallel, then synthesizes their briefs and flags where they agree and diverge. The cross-check routinely surfaces nuance a single model flattens.
+
+It is grounded by a local **SearXNG** metasearch instance (see [Web Search](#web-search-searxng)), so the models reason over real sources and cite them. Honest scoping: the DO models have **no native web search**, so without SearXNG this is reasoning diversity, not live web research.
+
+```bash
+# 1. bring up the search layer
+docker compose -f docker-compose.yml -f docker-compose.search.yml up -d
+
+# 2. run grounded multi-model research inside the container
+opencode run --agent research "what is CVE-2024-3094 and how was it discovered?"
+```
+
+Requires `DO_API_KEY` in `.env` (both research models are DigitalOcean-hosted).
 
 ## Compose Overlays
 
 The base image covers most operations. Overlays add specialized capabilities without bloating the default image.
+
+### Web Search (SearXNG)
+
+A self-hosted [SearXNG](https://docs.searxng.org) metasearch sidecar gives the agents real web search with **no API key**, and without any third party seeing your queries. It powers the [multi-model research agent](#multi-model-research).
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.search.yml up -d
+# reachable from the container as:  curl "http://searxng:8080/search?q=test&format=json"
+```
+
+Config lives in `searxng/settings.yml` (JSON API enabled, bot-limiter off for the trusted local client). Edit it to tune engines or lock it down further.
 
 ### Metasploit Framework
 

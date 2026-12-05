@@ -1,0 +1,20 @@
+# SearXNG settings for agent-forge's self-hosted web-search layer.
+# Inherits SearXNG defaults; overrides only what the Research layer needs.
+# JSON format is enabled so tools/agents can consume results programmatically.
+use_default_settings: true
+
+server:
+  # Local metasearch only. Change the secret for anything exposed beyond the compose network.
+  secret_key: "agent-forge-local-change-me"
+  limiter: false          # no bot-limiter: the forge container is a trusted local client
+  image_proxy: false
+
+search:
+  formats:
+    - html
+    - json                # enables GET /search?q=...&format=json
+
+engines:
+  # Keep a sensible default engine set; operators can tune this file.
+  - name: wikipedia
+    disabled: false

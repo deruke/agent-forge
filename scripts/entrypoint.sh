@@ -198,4 +198,10 @@ case "$_gate_mode" in
     off)     echo "  Package Age Gate: DISABLED" ;;
 esac
 
+# Shipped security skills
+if [ -d "$HOME/.claude/skills" ] && [ -n "$(ls -A "$HOME/.claude/skills" 2>/dev/null)" ]; then
+    _skills="$(ls -1 "$HOME/.claude/skills" 2>/dev/null | tr '\n' ' ')"
+    echo "  Shipped skills: ${_skills}(run './forge skill <name>' or point any agent at them)"
+fi
+
 exec "$@"

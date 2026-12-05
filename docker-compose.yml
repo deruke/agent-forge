@@ -13,8 +13,8 @@ services:
       # Persistent OpenCode session history + cost/context stats (survives rebuilds).
       # Named volume, scoped to the opencode data dir only. Wipe any time with: ./forge wipe
       - opencode-data:/home/operator/.local/share/opencode
-      # Skills are not shipped in the repo. To use your host PAI skills inside
-      # the container, add a bind mount here pointing at your own ~/.claude/skills, e.g.:
+      # Three curated skills ship baked into the image (see README "Skills"). To ALSO use your own
+      # host skills, add a bind mount here pointing at your own ~/.claude/skills, e.g.:
       #   - ${HOME}/.claude/skills:/home/operator/.claude/skills:ro
     # host.docker.internal auto-resolves on Docker Desktop (macOS/Windows). It is NOT mapped in the
     # base image. On Linux, or to reach a host Ollama/llama.cpp from base, add:
