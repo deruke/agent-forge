@@ -6,9 +6,9 @@ Built for operators who want AI-assisted pentesting, incident response, and fore
 
 ### What's in the box
 
-agent-forge builds from a single Dockerfile into one batteries-included image: the AI agents plus a
-full offensive + DFIR + recon toolset, ready to work out of the gate. The only opt-in is Hermes (a
-local-model agent that adds ~6 GB).
+agent-forge builds from a single Dockerfile into one batteries-included image. The AI agents plus a
+baseline offensive + DFIR + recon toolset, ready to work out of the gate. Hermes is optional because the
+local-model forward agent adds ~6 GB.
 
 | Build | Includes | Opt-in |
 |-------|----------|--------|
