@@ -1,0 +1,36 @@
+# Zeek network-monitoring overlay for agent-forge.
+# Passive, protocol-aware capture of ALL forge egress to host-visible JSON logs.
+# Never blocks traffic. Runs a Zeek CLUSTER in one container: a logger + manager
+# + one worker per interface in forge's shared netns (eth0 always; tun0 too when
+# the tailscale overlay is up), so you get ONE unified conn.log across interfaces.
+# The capture privilege lives only on this throwaway sidecar; forge stays cap_drop:[ALL].
+#
+#   docker compose -f docker-compose.yml -f docker-compose.zeek.yml up -d
+#   # logs on the host under ./workspace/.zeek/spool/logger/ (current) and .zeek/archive/ (rotated)
+#
+# To also monitor the tailnet (tun0), start the tailscale overlay FIRST so tun0
+# exists before Zeek deploys its workers:
+#   docker compose -f docker-compose.yml -f docker-compose.tailscale.yml -f docker-compose.zeek.yml up -d
+#
+# DNS NOTE: Docker's embedded resolver (127.0.0.11) answers DNS over loopback, which
+# af_packet cannot capture, so dns.log stays empty by default. You still see every
+# destination via conn.log (resp IPs) and ssl.log (SNI). To get a real dns.log, point
+# forge at an external resolver so queries egress over eth0 -- add to the forge service:
+#   dns: [1.1.1.1]
+services:
+  zeek:
+    image: zeek/zeek:9.0.2           # blue-team-standard network security monitor (pinned)
+    network_mode: "service:forge"    # share forge's netns -> sees eth0 (+ tun0 if present)
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]    # NET_RAW to sniff, NET_ADMIN to set the shared iface promiscuous
+    pids_limit: 512
+    mem_limit: 2g                    # bound Zeek under heavy scan traffic (drops are logged, not fatal)
+    volumes:
+      - ./workspace/.zeek:/logs
+      - ./zeek/local.zeek:/usr/local/zeek/share/zeek/site/local.zeek:ro
+      - ./zeek/zeekctl.cfg:/usr/local/zeek/etc/zeekctl.cfg:ro
+      - ./zeek/networks.cfg:/usr/local/zeek/etc/networks.cfg:ro
+      - ./zeek/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    restart: unless-stopped
+    depends_on: [forge]              # add tailscale here too when combining, so tun0 exists first

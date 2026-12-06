@@ -1,21 +1,23 @@
 # SearXNG overlay -- self-hosted metasearch for the Research skill's web layer.
-# No API key, no third party sees your queries. The forge container reaches it
-# by service name at http://searxng:8080 (same compose network).
+# No API key, no third party sees your queries.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.search.yml up -d
-#   # then, inside the container:  curl "http://searxng:8080/search?q=test&format=json"
+#   # then, inside the container:  curl "http://localhost:8080/search?q=test&format=json"
 #
-# Inherits the forge service from docker-compose.yml via merge; adds the searxng peer.
+# SearXNG shares forge's network namespace (network_mode: service:forge), like the
+# tailscale/msf/cloud overlays. Two reasons: (1) forge reaches it at localhost:8080,
+# and (2) its UPSTREAM search-engine traffic egresses through forge's eth0, so the
+# Zeek overlay captures it in the same conn.log (a separate-network sidecar would be
+# invisible to Zeek). Because it joins forge's netns, it cannot publish its own ports.
 services:
   searxng:
     image: searxng/searxng:latest
+    network_mode: "service:forge"       # share forge's netns -> localhost:8080 + visible to Zeek
     volumes:
       - ./searxng:/etc/searxng:rw
     environment:
-      - SEARXNG_BASE_URL=http://searxng:8080/
+      - SEARXNG_BASE_URL=http://localhost:8080/
     cap_drop: [ALL]
-    cap_add: [CHOWN, SETGID, SETUID]   # searxng/uwsgi drops to an unprivileged user at start
+    cap_add: [CHOWN, SETGID, SETUID]    # searxng/uwsgi drops to an unprivileged user at start
     restart: unless-stopped
-    # Uncomment to reach the search UI from the host for debugging:
-    # ports:
-    #   - "8089:8080"
+    depends_on: [forge]                 # forge owns the netns, so it must exist first

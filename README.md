@@ -90,7 +90,7 @@ agent-forge is a **containment boundary**: it contains the blast radius of runni
 
 What it does **not** contain (yet):
 
-- **Egress.** The container runs on the default bridge network, so anything inside it can reach the whole internet and your host LAN. Scope-limited egress (reach only the target) is on the roadmap.
+- **Egress.** The container runs on the default bridge network, so anything inside it can reach the whole internet and your host LAN. Egress can be fully **logged** with the [Zeek overlay](#network-monitoring-zeek) (passive, protocol-aware); scope-limited egress *enforcement* (reach only the target) is still on the roadmap.
 - **A genuinely hostile or prompt-injected agent.** Containing that needs a VM-per-container boundary (Apple `container` on macOS, gVisor on Linux) plus key brokering with per-session spend caps, also on the roadmap.
 
 Treat the agent as trusted-but-fallible, not adversarial.
@@ -497,10 +497,29 @@ A self-hosted [SearXNG](https://docs.searxng.org) metasearch sidecar gives the a
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.search.yml up -d
-# reachable from the container as:  curl "http://searxng:8080/search?q=test&format=json"
+# reachable from the container as:  curl "http://localhost:8080/search?q=test&format=json"
+# (SearXNG shares forge's network namespace, so it is localhost and its upstream
+#  search traffic is captured by the Zeek overlay.)
 ```
 
 Config lives in `searxng/settings.yml` (JSON API enabled, bot-limiter off for the trusted local client). Edit it to tune engines or lock it down further.
+
+### Network Monitoring (Zeek)
+
+Passively record all container egress with [Zeek](https://zeek.org), the standard open-source network security monitor. One sidecar runs a Zeek cluster (sharing forge's network namespace), capturing every connection to structured JSON logs under `./workspace/.zeek/`. It never blocks traffic, so it is safe on a daily driver.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.zeek.yml up -d
+# unified logs on the host:
+#   ./workspace/.zeek/current/conn.log   (5-tuple flows, bytes, duration)
+#   ./workspace/.zeek/current/ssl.log    (TLS SNI, JA3)
+#   ./workspace/.zeek/current/files.log  (extracted files + hashes, plaintext transfers)
+#   rotated hourly into ./workspace/.zeek/archive/<date>/
+```
+
+The capture privilege (`NET_RAW`/`NET_ADMIN`) lives only on the throwaway Zeek sidecar; forge stays `cap_drop:[ALL]`. When the [Tailscale overlay](#remote-models-over-tailscale) is also up, start it first so Zeek adds a worker for `tun0` and the tailnet traffic lands in the same logs.
+
+**DNS note:** Docker's embedded resolver answers over loopback, which Zeek can't capture, so `dns.log` is empty by default; you still see every destination via `conn.log` IPs and `ssl.log` SNI. For a real `dns.log`, point forge at an external resolver (`dns: [1.1.1.1]`) so queries egress over `eth0`.
 
 ### Metasploit Framework
 
