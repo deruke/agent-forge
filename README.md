@@ -51,7 +51,7 @@ Prefer raw compose? `docker compose up -d && docker compose exec forge bash` sti
 
 ### Default model
 
-You do not pick a model by hand. At container start, `entrypoint.sh` sets OpenCode's default from
+You do not have to pick a model by hand. At container start, `entrypoint.sh` sets OpenCode's default from
 whichever provider keys you put in `.env`, by reachability-weighted precedence:
 
 | If set in `.env` | OpenCode default becomes |
