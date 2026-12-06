@@ -12,7 +12,7 @@ local-model agent that adds ~6 GB).
 
 | Build | Includes | Opt-in |
 |-------|----------|--------|
-| **base** (default, ~5-6 GB) | 4 AI agents (Claude/OpenCode/Codex/omp); recon (nmap/nuclei/httpx/ffuf/gobuster/subfinder/amass/nikto); offensive (sqlmap/hydra/hashcat/impacket/BloodHound/Responder/PEASS); DFIR (volatility3/sleuthkit/chainsaw/hayabusa/floss); dual-use RE (radare2/yara/binwalk/exiftool); packet capture; package age gate; agent activity logging | no |
+| **base** (default, ~5-6 GB) | 4 AI agents (Claude/OpenCode/Codex/omp); recon (nmap/nuclei/httpx/dnsx/naabu/katana/masscan/ffuf/gobuster/subfinder/amass/gau/nikto); offensive (sqlmap/hydra/hashcat/impacket/BloodHound/Responder/PEASS/dalfox); DFIR (volatility3/sleuthkit/chainsaw/hayabusa/floss); dual-use RE (radare2/yara/binwalk/exiftool); packet capture; package age gate; agent activity logging; curated skills + MCP tools | no |
 | **`INSTALL_HERMES`** | NousResearch Hermes agent wired to a local llama.cpp / llama-swap server (+~6 GB) | yes |
 
 See [Building](#building) for the full tool breakdown and build commands.
@@ -70,7 +70,7 @@ The startup banner prints the model it chose. Switch per run any time with
 | Agent | Command | Alias | Provider | Included |
 |-------|---------|-------|----------|----------|
 | Claude Code | `claude` | `cc` | Anthropic | always |
-| OpenCode | `opencode` | `oc` | Open Source (Ollama) | always |
+| OpenCode | `opencode` | `oc` | Open Source (multi-provider) | always |
 | Codex CLI | `codex` | `cx` | OpenAI | always |
 | oh-my-pi | `omp` | `op` | Open Source (multi-provider) | always |
 | Hermes Agent | `hermes` | `hm` | Local (llama.cpp / llama-swap) | opt-in (`INSTALL_HERMES=true`) |
@@ -95,7 +95,7 @@ What it does **not** contain (yet):
 
 Treat the agent as trusted-but-fallible, not adversarial.
 
-Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired to a **local llama.cpp server on your host** — no cloud API key required. See [Local Models](#local-models-ollama--llamacpp) for the one host-side requirement.
+Hermes ([NousResearch](https://hermes-agent.nousresearch.com)) ships pre-wired to a **local llama.cpp server on your host**, no cloud API key required. See [Local & self-hosted models](#local--self-hosted-models) for the one host-side requirement.
 
 ### Request hygiene
 
@@ -134,7 +134,7 @@ numbat scan --agent opencode       # run detection rules over the activity
 
 ## Package Age Gate (Supply Chain Defense)
 
-A runtime safety feature that blocks agents from installing packages published less than 7 days ago. Combats supply chain attacks — typosquatting, dependency confusion, and malicious new-package campaigns.
+A runtime safety feature that blocks agents from installing packages published less than 7 days ago. Combats supply chain attacks, typosquatting, dependency confusion, and malicious new-package campaigns.
 
 ### How It Works
 
@@ -167,10 +167,10 @@ Agent runs: pip install some-new-package
 Set in your `.env` file or pass as environment variables:
 
 ```bash
-# Audit mode — log warnings but allow all installs
+# Audit mode, log warnings but allow all installs
 docker compose exec -e PACKAGE_AGE_GATE=audit forge bash
 
-# Custom threshold — require packages to be 14+ days old
+# Custom threshold, require packages to be 14+ days old
 docker compose exec -e PACKAGE_AGE_GATE_THRESHOLD=14 forge bash
 ```
 
@@ -212,10 +212,10 @@ echo "my-internal-tool" | sudo tee -a /usr/local/lib/package-age-gate/allowlist.
 
 ### Design Decisions
 
-- **Fail-open on timeout** — if the registry API is unreachable (5s timeout), the install proceeds. Agents shouldn't be bricked by network issues.
-- **PATH shadowing over pip.conf** — wrapper scripts are inspectable (`cat /usr/local/lib/package-age-gate/wrappers/pip`), making the defense transparent and teachable.
-- **Python stdlib only** — `gate.py` uses only `urllib`, `json`, and `datetime`. No additional dependencies.
-- **Build-time installs unaffected** — wrappers are installed in the final Dockerfile stage, after all build-time `pip`/`npm` installs complete.
+- **Fail-open on timeout**: if the registry API is unreachable (5s timeout), the install proceeds. Agents shouldn't be bricked by network issues.
+- **PATH shadowing over pip.conf**: wrapper scripts are inspectable (`cat /usr/local/lib/package-age-gate/wrappers/pip`), making the defense transparent and teachable.
+- **Python stdlib only**: `gate.py` uses only `urllib`, `json`, and `datetime`. No additional dependencies.
+- **Build-time installs unaffected**: wrappers are installed in the final Dockerfile stage, after all build-time `pip`/`npm` installs complete.
 
 ### Known Limitations
 
@@ -325,22 +325,23 @@ The image builds on both amd64 and arm64 (Apple Silicon), and all bundled tools 
 Where a tool ships per-arch release assets (e.g. **chainsaw**, **hayabusa**), the Dockerfile
 resolves the correct one at build time.
 
-## Local Models (Ollama & llama.cpp)
+## Local & self-hosted models
 
-Run open-source models locally on your host and drive them from inside the container — no cloud API key required. Two paths are wired in:
+Beyond an Anthropic key, OpenCode and omp can run against a self-hosted vLLM/tensorfold server (Spark, via `DGX_VLLM_URL`), NVIDIA's free NIM tier, any LiteLLM proxy, or a local llama.cpp server for Hermes. All of them are configured from `.env` and selected at startup by the [default-model precedence](#default-model).
 
-### OpenCode + Ollama
+### Fully local (llama.cpp / llama-swap)
 
-1. Install Ollama: https://ollama.com
-2. Pull a model: `ollama pull qwen3-coder-next:latest`
-3. The container auto-detects Ollama at startup via `host.docker.internal:11434`
+Run the agents entirely on your own machine: no cloud, no API key, and **client data never leaves the box**. Point OpenCode and omp at a host [llama-swap](https://github.com/mostlygeek/llama-swap) or `llama-server` (both OpenAI-compatible):
 
 ```bash
-# Inside the container
-oc "analyze this binary for vulnerabilities"
+# on the host: bind to 0.0.0.0 so the container can reach it via host.docker.internal (NOT 127.0.0.1)
+llama-swap --config ~/llm/llama-swap.yaml --listen 0.0.0.0:8000
+
+# in .env
+LOCAL_LLM_URL=http://host.docker.internal:8000/v1
 ```
 
-Edit `workspace/opencode.json` to change models.
+When `LOCAL_LLM_URL` is set and reachable, `local/qwen3.8-27b` becomes OpenCode's default, and every model the server lists shows up under the `local` provider (`oc -m local/<model>`, or `oc /models`). Use a tool-calling-capable model (Qwen is a reliable pick); a ~128 GB Mac runs 27-32B models comfortably for fully-offline agentic work.
 
 ### OpenCode + NVIDIA NIM (recommended for the labs)
 
@@ -385,7 +386,7 @@ LITELLM_API_KEY=sk-...
 - **omp** → seeded to `~/.omp/agent/models.yml` (+ default model in `config.yml`). omp discovers the proxy's full model list live from `/v1/models`, so `omp` and `omp models litellm` show everything the router serves, with no per-model config.
 - **OpenCode** → a `litellm` provider is merged into `opencode.json`. OpenCode does **not** auto-discover, so the served models are listed explicitly in `config/opencode-litellm.json` (edit to add/remove models).
 
-Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. Change the default omp model in `config/omp-models.yml`; switch models per-run in either agent with `/model`.
+Neither the endpoint nor the key is baked into the image. Both are read from the environment at runtime, and `.env` is gitignored. The omp provider config is generated at container start under `~/.omp/agent/`; switch models per-run in either agent with `/model`.
 
 ```bash
 # inside the container, once the keys are set
@@ -404,10 +405,10 @@ opencode run --model litellm/<model> "..."      # pick a LiteLLM-served model
    network (a real risk on untrusted/coffee-shop WiFi). Bind as narrowly as your platform allows:
 
    ```bash
-   # Linux — bind to the Docker bridge gateway: container-reachable, NOT exposed to the LAN
+   # Linux, bind to the Docker bridge gateway: container-reachable, NOT exposed to the LAN
    llama-server -m /path/to/model.gguf --host 172.17.0.1 --port 8080
 
-   # macOS / Docker Desktop — 0.0.0.0 is required (no host-bindable bridge IP). Mitigate by keeping
+   # macOS / Docker Desktop, 0.0.0.0 is required (no host-bindable bridge IP). Mitigate by keeping
    # the macOS firewall ON (System Settings > Network > Firewall blocks unsolicited inbound) and not
    # running on untrusted networks. Or front it with an SSH/socat tunnel.
    llama-server -m /path/to/model.gguf --host 0.0.0.0 --port 8080
@@ -443,15 +444,15 @@ hermes-switch opus             # Anthropic Claude Opus 4.8   (1M context)
 hermes-switch sonnet           # Anthropic Claude Sonnet 4.6 (1M context)
 ```
 
-> Gemini model IDs change often (the Gemini 3 Pro Preview was already retired) — the default is the
+> Gemini model IDs change often (the Gemini 3 Pro Preview was already retired), the default is the
 > GA `gemini-3.5-flash`; confirm/pick a current id at
 > [ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models) and pass it
 > as the 2nd arg or set `HERMES_GEMINI_MODEL`.
 
 Notes: **NVIDIA NIM** ([build.nvidia.com](https://build.nvidia.com)) offers 100+ models on a free
-tier — good for running the labs without burning cloud credits. The default is
+tier, good for running the labs without burning cloud credits. The default is
 `nvidia/llama-3.3-nemotron-super-49b-v1.5` (NVIDIA-native, agentic); override with `HERMES_NIM_MODEL`
-or pass a model id as the 2nd arg (e.g. `hermes-switch nim mistralai/mistral-nemotron`). 1M context is native to Opus 4.8 / Sonnet 4.6 — no
+or pass a model id as the 2nd arg (e.g. `hermes-switch nim mistralai/mistral-nemotron`). 1M context is native to Opus 4.8 / Sonnet 4.6, no
 beta header or special model ID needed; the switcher sets `context_length: 1000000`. The local model
 id/URL override via `HERMES_LOCAL_MODEL` / `HERMES_LOCAL_URL`. Changes take effect on the next
 `hermes` launch.
@@ -577,7 +578,7 @@ laptop is off the home/lab LAN.
 
 A `tailscale` **sidecar** joins `forge`'s network namespace (`network_mode: service:forge`, the same
 pattern as the MSF/cloud overlays). `forge` stays the namespace owner, so it keeps its bridge
-network, `host.docker.internal`, and ports (host-local Ollama/llama.cpp keep working) **and** gains
+network, `host.docker.internal`, and ports (a host-local llama.cpp server keeps working) **and** gains
 tailnet reachability. The `NET_ADMIN` + TUN privilege lives only on the throwaway sidecar; `forge`
 keeps `cap_drop:[ALL]`.
 
@@ -676,19 +677,19 @@ docker compose \
 - **Runtimes:** Node.js 20 LTS, Python 3.12, Go tools (compiled in build)
 - **User:** `operator` (UID 1000, passwordless sudo)
 - **Multi-arch:** x86_64 + arm64
-- **Networking:** Bridge mode by default, `host.docker.internal` for Ollama access
-- **Workspace:** `./workspace` mounted at `~/workspace` — shared between host and container
+- **Networking:** Bridge mode by default, `host.docker.internal` to reach a host-local llama.cpp server
+- **Workspace:** `./workspace` mounted at `~/workspace`, shared between host and container
 
 ### Build Stages
 
 A single `Dockerfile` builds the full image. Hermes is the one opt-in payload, a gated `RUN` block
 controlled by the `INSTALL_HERMES` build arg.
 
-1. **go-builder** — Compiles Go recon tools (gobuster, ffuf, nuclei, httpx, subfinder, amass)
-2. **base** — Ubuntu 24.04 with system packages and runtimes
-3. **ai-agents** — Claude, OpenCode, Codex, omp (always); Hermes if `INSTALL_HERMES=true`
+1. **go-builder**: Compiles Go recon tools (gobuster, ffuf, nuclei, httpx, subfinder, amass)
+2. **base**: Ubuntu 24.04 with system packages and runtimes
+3. **ai-agents**: Claude, OpenCode, Codex, omp (always); Hermes if `INSTALL_HERMES=true`
 4. **base-tools**: Recon + dual-use + offensive + DFIR (nmap, nikto, radare2, sqlmap, impacket, volatility3, chainsaw, Go binaries, and more), all installed
-5. **final** — Non-root user setup, package age gate, workspace, entrypoint
+5. **final**: Non-root user setup, package age gate, workspace, entrypoint
 
 > **Image size note:** the full base is roughly **~5-6 GB** (AI agents + recon + offensive + DFIR +
 > dual-use; amd64 runs a little smaller than arm64). The Hermes agent is the single biggest payload
@@ -730,5 +731,5 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 
 ## License
 
-Released under the [MIT License](LICENSE) — free to use, modify, and redistribute, including for
+Released under the [MIT License](LICENSE), free to use, modify, and redistribute, including for
 your own training and engagements. See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.

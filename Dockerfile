@@ -119,7 +119,7 @@ RUN curl -fsSL https://opencode.ai/install | bash \
 RUN npm install -g @openai/codex@0.139.0 \
     && echo "Codex CLI installed"
 
-# OpenAI-compatible SDK — required for OpenCode + Ollama local model support
+# OpenAI-compatible SDK: required for OpenCode providers (DO, LiteLLM, NVIDIA, local vLLM/llama-swap)
 RUN npm install -g @ai-sdk/openai-compatible@2.0.48 \
     && echo "AI SDK OpenAI-compatible provider installed"
 

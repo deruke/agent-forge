@@ -16,6 +16,19 @@
         }
       }
     },
+    "local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local host llama.cpp / llama-swap (fully offline)",
+      "options": {
+        "baseURL": "{env:LOCAL_LLM_URL}",
+        "apiKey": "no-key-needed"
+      },
+      "models": {
+        "qwen3.8-27b": { "name": "Qwen3.8-27B (local, tool-calling)", "limit": { "context": 131072, "output": 32000 } },
+        "qwen3.8-27b-abliterated": { "name": "Qwen3.8-27B abliterated (local, uncensored)", "limit": { "context": 131072, "output": 32000 } },
+        "muse-glimmer-30b": { "name": "Muse Glimmer 30B (local, agent-tuned)", "limit": { "context": 131072, "output": 32000 } }
+      }
+    },
     "litellm": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM router (Bedrock)",

@@ -17,7 +17,7 @@ services:
       # host skills, add a bind mount here pointing at your own ~/.claude/skills, e.g.:
       #   - ${HOME}/.claude/skills:/home/operator/.claude/skills:ro
     # host.docker.internal auto-resolves on Docker Desktop (macOS/Windows). It is NOT mapped in the
-    # base image. On Linux, or to reach a host Ollama/llama.cpp from base, add:
+    # base image. On Linux, or to reach a host llama.cpp server from base, add:
     #   extra_hosts: ["host.docker.internal:host-gateway"]
     # (the hermes overlay adds this automatically.)
     # --- Hardening: reduce blast radius on the host (see README "Security model") ---

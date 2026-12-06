@@ -19,12 +19,12 @@ if [ ${#missing_keys[@]} -gt 0 ]; then
     echo ""
 fi
 
-# Seed opencode config (NIM default + Ollama/Spark providers) if absent.
+# Seed opencode config (NIM default + Spark/local providers) if absent.
 # Global seed so `opencode` finds it from ANY directory (e.g. a lab subdir), not just ~/workspace.
 if [ ! -f "$HOME/.config/opencode/opencode.json" ] && [ -f "$HOME/.opencode-template.json" ]; then
     mkdir -p "$HOME/.config/opencode"
     cp "$HOME/.opencode-template.json" "$HOME/.config/opencode/opencode.json"
-    echo "  Seeded ~/.config/opencode/opencode.json (NVIDIA NIM default + Ollama/Spark)"
+    echo "  Seeded ~/.config/opencode/opencode.json (NVIDIA NIM default + Spark)"
 fi
 # Wire OpenCode to the LiteLLM router too, but ONLY when both env vars are set (mirrors omp). Deep-
 # merges the litellm provider (env-ref baseURL/apiKey — no hardcoded endpoint) into the seeded
@@ -50,6 +50,8 @@ fi
 select_default_model() {
     if [ -n "${DGX_VLLM_URL:-}" ] && curl -sf --connect-timeout 1 --max-time 1 "${DGX_VLLM_URL%/}/models" >/dev/null 2>&1; then
         echo "spark/Qwen3.8-Flash-Next"
+    elif [ -n "${LOCAL_LLM_URL:-}" ] && curl -sf --connect-timeout 1 --max-time 1 "${LOCAL_LLM_URL%/}/models" >/dev/null 2>&1; then
+        echo "local/qwen3.8-27b"
     elif [ -n "${DO_API_KEY:-}" ]; then
         echo "do/glm-5.3"
     elif [ -n "${LITELLM_BASE_URL:-}" ] && [ -n "${LITELLM_API_KEY:-}" ]; then
@@ -72,7 +74,7 @@ if [ -n "$_default_model" ]; then
         rm -f "$_tmp"
     done
 else
-    echo "  OpenCode: no provider key detected (Spark/DO/LiteLLM/NVIDIA). Add one to .env, or pick a model in-agent with 'oc /models'."
+    echo "  OpenCode: no provider key detected (Spark/Local/DO/LiteLLM/NVIDIA). Add one to .env, or pick a model in-agent with 'oc /models'."
 fi
 
 # DigitalOcean serverless inference ('do' provider) authenticates with DO_API_KEY. Report it like
@@ -124,7 +126,7 @@ if [ ! -f "$HOME/.hermes/config.yaml" ] && [ -f "$HOME/.hermes-template.yaml" ];
 fi
 
 # Seed omp (oh-my-pi) providers -> ~/.omp/agent/models.yml from whichever keys are present, mirroring
-# the OpenCode providers (Spark/DO/LiteLLM/NVIDIA). omp auto-discovers each provider's full model list
+# the OpenCode providers (Spark/Local/DO/LiteLLM/NVIDIA). omp auto-discovers each provider's full model list
 # from its /v1/models, so we only define endpoint + key (plus one seed model) per provider. The default
 # role uses the same reachability-weighted precedence as OpenCode (reuses $_default_model computed
 # above). Keys come from env at runtime, never baked into the image. Seed-once: skip if it already
@@ -137,6 +139,12 @@ if [ ! -f "$HOME/.omp/agent/models.yml" ]; then
         { echo "  spark:"; echo "    baseUrl: ${DGX_VLLM_URL}"; echo "    api: openai-completions"; \
           echo "    apiKey: no-key-needed"; echo "    models:"; echo "      - id: Qwen3.8-Flash-Next"; \
           echo "        name: Qwen3.8 Flash Next (DGX Spark)"; echo "        contextWindow: 262144"; \
+          echo "        maxTokens: 32000"; } >> "$_omp"
+    fi
+    if [ -n "${LOCAL_LLM_URL:-}" ]; then
+        { echo "  local:"; echo "    baseUrl: ${LOCAL_LLM_URL}"; echo "    api: openai-completions"; \
+          echo "    apiKey: no-key-needed"; echo "    models:"; echo "      - id: qwen3.8-27b"; \
+          echo "        name: Qwen3.8-27B (local llama-swap)"; echo "        contextWindow: 131072"; \
           echo "        maxTokens: 32000"; } >> "$_omp"
     fi
     if [ -n "${DO_API_KEY:-}" ]; then
@@ -169,7 +177,7 @@ if [ ! -f "$HOME/.omp/agent/models.yml" ]; then
         printf 'modelRoles:\n  default: %s\n' "$_omp_default" > "$HOME/.omp/agent/config.yml"
         echo "  omp: providers seeded from your keys; default -> ${_omp_default}"
     else
-        echo "  omp: no provider key detected (Spark/DO/LiteLLM/NVIDIA); omp will fall back to standard env vars (ANTHROPIC_API_KEY, etc.)"
+        echo "  omp: no provider key detected (Spark/Local/DO/LiteLLM/NVIDIA); omp will fall back to standard env vars (ANTHROPIC_API_KEY, etc.)"
     fi
 fi
 
@@ -182,13 +190,9 @@ probe_host() {
     fi
 }
 
-probe_host "http://host.docker.internal:11434/api/tags" \
-    "Ollama detected on host — local models available via: oc" \
-    "Ollama not detected on host. Start Ollama on your Mac for local model support."
-
 probe_host "http://host.docker.internal:8080/v1/models" \
-    "llama.cpp detected on host — Hermes ready via: hm  (hermes)" \
-    "llama.cpp not on host:8080. Start: llama-server -m <model.gguf> --host 0.0.0.0 --port 8080"
+    "llama.cpp/llama-swap detected on host:8080 — reachable by Hermes (hm) and any agent via an openai-compatible provider" \
+    "No host llama.cpp/llama-swap on host:8080. Start one: llama-server -m <model.gguf> --host 0.0.0.0 --port 8080"
 
 # Package Age Gate status
 _gate_mode="${PACKAGE_AGE_GATE:-enforce}"

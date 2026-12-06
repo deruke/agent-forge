@@ -8,7 +8,7 @@
 #
 # DESIGN: a tailscale SIDECAR joins forge's network namespace (`network_mode: service:forge`),
 # exactly like the msf/cloud overlays. forge stays the netns owner, so it KEEPS its bridge network,
-# host.docker.internal, and ports (host-local llama.cpp/Ollama still work) and ALSO gains tailnet
+# host.docker.internal, and ports (a host-local llama.cpp server still works) and ALSO gains tailnet
 # reachability. The TUN device + NET_ADMIN privilege live ONLY on this throwaway sidecar; forge keeps
 # its cap_drop:[ALL] hardening untouched.
 #
