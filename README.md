@@ -487,6 +487,25 @@ opencode run --agent research "what is CVE-2024-3094 and how was it discovered?"
 
 Requires `DO_API_KEY` in `.env` (both research models are DigitalOcean-hosted).
 
+## MCP servers
+
+Two self-authored [MCP](https://modelcontextprotocol.io) servers ship baked in and are registered with OpenCode, so the agents get structured security lookups out of the gate. They run as stdio subprocesses inside the container (so their traffic is visible to the [Zeek overlay](#network-monitoring-zeek)), and the only third-party pieces are the authoritative data sources themselves, not a community MCP in the middle:
+
+| Server | Tools | Data source | Key |
+|--------|-------|-------------|-----|
+| **cve** | `cve_lookup`, `cve_search` | NIST NVD API (CVE IDs from MITRE) | none (optional `NVD_API_KEY` for a higher rate limit) |
+| **searchsploit** | `searchsploit` | local Exploit-DB (OffSec), offline | none |
+
+The **cve** server works out of the box. The **searchsploit** server needs its offline Exploit-DB, which is **not** baked in (that DB is ~1 GB; the base stays lean). Enable it with a one-time download kept in the persistent `~/workspace`:
+
+```bash
+./forge searchsploit-init     # ~1 GB, once; survives rebuilds; refresh later with 'searchsploit -u'
+```
+
+After that, ask any OpenCode agent "look up CVE-2024-3094" or "search exploit-db for apache 2.4.49" and it calls these tools.
+
+The wrappers are thin and inspectable (`mcp-servers/cve.ts`, `mcp-servers/searchsploit.ts`): we call the authoritative API/CLI directly. Shodan and VirusTotal (bring-your-own API key) are candidates for a future opt-in set.
+
 ## Compose Overlays
 
 The base image covers most operations. Overlays add specialized capabilities without bloating the default image.
@@ -520,6 +539,8 @@ docker compose -f docker-compose.yml -f docker-compose.zeek.yml up -d
 The capture privilege (`NET_RAW`/`NET_ADMIN`) lives only on the throwaway Zeek sidecar; forge stays `cap_drop:[ALL]`. When the [Tailscale overlay](#remote-models-over-tailscale) is also up, start it first so Zeek adds a worker for `tun0` and the tailnet traffic lands in the same logs.
 
 **DNS note:** Docker's embedded resolver answers over loopback, which Zeek can't capture, so `dns.log` is empty by default; you still see every destination via `conn.log` IPs and `ssl.log` SNI. For a real `dns.log`, point forge at an external resolver (`dns: [1.1.1.1]`) so queries egress over `eth0`.
+
+**Keep it linked after a rebuild.** Zeek (and SearXNG, Tailscale) share forge's network namespace, so recreating forge, which `./forge build` does, orphans them onto the old namespace: they stay "Up" but capture nothing. Bring the stack up together and relink the sidecars with `./forge up-all` (forge + SearXNG + Zeek).
 
 ### Metasploit Framework
 

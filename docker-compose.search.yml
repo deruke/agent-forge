@@ -13,6 +13,8 @@ services:
   searxng:
     image: searxng/searxng:latest
     network_mode: "service:forge"       # share forge's netns -> localhost:8080 + visible to Zeek
+    security_opt:
+      - "no-new-privileges:true"        # drops privilege via SETUID/SETGID caps, not setuid binaries, so this is safe
     volumes:
       - ./searxng:/etc/searxng:rw
     environment:

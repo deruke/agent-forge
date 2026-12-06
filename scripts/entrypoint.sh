@@ -204,4 +204,12 @@ if [ -d "$HOME/.claude/skills" ] && [ -n "$(ls -A "$HOME/.claude/skills" 2>/dev/
     echo "  Shipped skills: ${_skills}(run './forge skill <name>' or point any agent at them)"
 fi
 
+# searchsploit (opt-in Exploit-DB): if the DB was downloaded to the persistent workspace
+# (via ./forge searchsploit-init), re-link it onto PATH on every start.
+if [ -x "$HOME/workspace/.exploitdb/searchsploit" ]; then
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$HOME/workspace/.exploitdb/searchsploit" "$HOME/.local/bin/searchsploit"
+    echo "  searchsploit: Exploit-DB linked from ~/workspace/.exploitdb (refresh with 'searchsploit -u')"
+fi
+
 exec "$@"

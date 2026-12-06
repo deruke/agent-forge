@@ -1,0 +1,10 @@
+{
+  "name": "agent-forge-mcp-servers",
+  "private": true,
+  "type": "module",
+  "description": "Self-authored stdio MCP servers for agent-forge: CVE/NVD lookup and Exploit-DB search.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  }
+}

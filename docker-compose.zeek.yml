@@ -21,6 +21,8 @@ services:
   zeek:
     image: zeek/zeek:9.0.2           # blue-team-standard network security monitor (pinned)
     network_mode: "service:forge"    # share forge's netns -> sees eth0 (+ tun0 if present)
+    security_opt:
+      - "no-new-privileges:true"
     cap_drop: [ALL]
     cap_add: [NET_RAW, NET_ADMIN]    # NET_RAW to sniff, NET_ADMIN to set the shared iface promiscuous
     pids_limit: 512

@@ -8,12 +8,18 @@
 #   ./forge stop      tear the stack down
 #   ./forge wipe      stop the stack and wipe the persistent opencode data volume (session history + stats)
 #   ./forge skill     list the shipped security skills (or print one:  ./forge skill Recon)
+#   ./forge searchsploit-init  one-time ~1 GB Exploit-DB download for searchsploit (opt-in)
+#   ./forge up-all    forge + searxng + zeek together (relinks the netns sidecars after a rebuild)
 #   ./forge <cmd...>  run an arbitrary command inside the container (e.g. ./forge nmap -sV host)
 #
 # The default model is chosen from whichever provider keys you put in .env (see entrypoint.sh).
 set -euo pipefail
 
 cd "$(dirname "$0")"
+
+# The overlay sidecars (zeek, searxng, tailscale) share forge's netns and are intentional, so
+# base ./forge commands should not nag about them as "orphans". (--remove-orphans still works.)
+export COMPOSE_IGNORE_ORPHANS=true
 
 AGENT="${FORGE_AGENT:-opencode}"
 cmd="${1:-shell}"
@@ -50,10 +56,33 @@ case "$cmd" in
     _name="${2:-}"
     if [ -z "$_name" ]; then
       echo "Shipped skills (view one with: ./forge skill <name>):"
-      docker compose exec -T forge bash -lc 'ls -1 ~/.claude/skills 2>/dev/null | sed "s/^/  - /" || echo "  (none found — rebuild with ./forge build)"'
+      docker compose exec -T forge bash -lc 'ls -1 ~/.claude/skills 2>/dev/null | sed "s/^/  - /" || echo "  (none found; rebuild with ./forge build)"'
+    elif ! printf '%s' "$_name" | grep -qE '^[A-Za-z0-9_-]+$'; then
+      echo "Invalid skill name '$_name' (letters, digits, - and _ only)."
     else
       docker compose exec -T forge bash -lc "cat ~/.claude/skills/$_name/SKILL.md 2>/dev/null || { echo \"No skill named '$_name'. Available:\"; ls -1 ~/.claude/skills | sed 's/^/  - /'; }"
     fi
+    ;;
+  searchsploit-init)
+    docker compose up -d >/dev/null
+    echo "Downloading OffSec Exploit-DB (~1 GB) into the persistent ~/workspace/.exploitdb ..."
+    docker compose exec -T forge bash -lc '
+      if [ -d ~/workspace/.exploitdb/.git ]; then
+        echo "Already present; updating..."; ( cd ~/workspace/.exploitdb && git pull --ff-only ) || true
+      else
+        git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git ~/workspace/.exploitdb
+      fi
+      mkdir -p ~/.local/bin && ln -sf ~/workspace/.exploitdb/searchsploit ~/.local/bin/searchsploit
+      echo "searchsploit ready (DB in ~/workspace/.exploitdb). The searchsploit MCP tool and CLI can now use it."
+    '
+    ;;
+  up-all)
+    # Bring up forge + the search/monitoring overlays together. The force-recreate ensures the
+    # netns sidecars (searxng, zeek) bind to the CURRENT forge; a prior ./forge build recreates
+    # forge and would otherwise leave them orphaned on the old, dead namespace.
+    docker compose -f docker-compose.yml -f docker-compose.search.yml -f docker-compose.zeek.yml up -d
+    docker compose -f docker-compose.yml -f docker-compose.search.yml -f docker-compose.zeek.yml up -d --force-recreate searxng zeek
+    echo "Full stack up: forge + searxng + zeek (sidecars linked to the current forge)."
     ;;
   *)
     docker compose up -d

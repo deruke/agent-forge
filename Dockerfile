@@ -231,6 +231,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
             && ln -s /opt/PEASS/linpeas.sh /usr/local/bin/linpeas \
          || echo "WARN: PEASS download failed (optional)" ) \
     && echo "Offensive tools installed"
+# Note: searchsploit / Exploit-DB is NOT baked in (its offline DB is ~1 GB). It is an opt-in
+# one-time download kept in the persistent ~/workspace: run  ./forge searchsploit-init
 
 # --- DFIR tools (memory/disk/timeline forensics, log/event analysis, malware analysis) ---
 # Always installed. chainsaw/hayabusa intentionally track 'latest' (bundled detection rules).
@@ -285,6 +287,11 @@ COPY config/.bashrc      /home/operator/.bashrc
 COPY config/.tmux.conf   /home/operator/.tmux.conf
 # Default curl to a browser User-Agent (operator user). Overridable per-call with -A / -H.
 COPY --chown=operator:operator config/curlrc /home/operator/.curlrc
+# Self-authored MCP servers (CVE/NVD lookup + Exploit-DB search): stdio servers the agents spawn.
+COPY --chown=operator:operator mcp-servers/ /home/operator/mcp-servers/
+RUN cd /home/operator/mcp-servers && bun install --frozen-lockfile \
+    && chown -R operator:operator /home/operator/mcp-servers \
+    && echo "MCP servers installed"
 COPY config/motd.txt     /etc/motd
 COPY config/opencode.json /home/operator/.opencode-template.json
 # Shipped opencode agents: the multi-model `research` orchestrator + its GLM/DeepSeek subagents.

@@ -1,0 +1,36 @@
+# Build-context hygiene + security: keep host data and secrets out of the Docker
+# daemon and the image. The build only needs config/, skills/, scripts/, mcp-servers/
+# (sans node_modules, which bun install regenerates) and the Dockerfile itself.
+
+# Engagement data / runtime artifacts (can be large and sensitive, e.g. ~/workspace/.exploitdb)
+workspace/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.hermes/.env
+
+# VCS history
+.git
+.gitignore
+
+# Dependencies (regenerated in-image by bun install; avoids shipping host node_modules)
+node_modules/
+**/node_modules/
+
+# Logs and scratch
+*.log
+.build*.log
+CHECKPOINT.md
+
+# Release staging (internal, never part of a build)
+LICENSE_RELEASES/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
