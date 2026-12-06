@@ -10,6 +10,7 @@
 #   ./forge skill     list the shipped security skills (or print one:  ./forge skill Recon)
 #   ./forge searchsploit-init  one-time ~1 GB Exploit-DB download for searchsploit (opt-in)
 #   ./forge up-all    forge + searxng + zeek together (relinks the netns sidecars after a rebuild)
+#   ./forge timeline [agent] [--full]  readable timeline of an agent activity log (default: opencode)
 #   ./forge <cmd...>  run an arbitrary command inside the container (e.g. ./forge nmap -sV host)
 #
 # The default model is chosen from whichever provider keys you put in .env (see entrypoint.sh).
@@ -75,6 +76,17 @@ case "$cmd" in
       mkdir -p ~/.local/bin && ln -sf ~/workspace/.exploitdb/searchsploit ~/.local/bin/searchsploit
       echo "searchsploit ready (DB in ~/workspace/.exploitdb). The searchsploit MCP tool and CLI can now use it."
     '
+    ;;
+  timeline)
+    docker compose up -d >/dev/null
+    shift
+    _agent="opencode"
+    case "${1:-}" in ""|--*) ;; *) _agent="$1"; shift ;; esac
+    if ! printf '%s' "$_agent" | grep -qE '^[A-Za-z0-9_-]+$'; then
+      echo "Invalid agent name '$_agent' (letters, digits, - and _ only)."; exit 1
+    fi
+    docker compose exec -T forge bun /home/operator/.local/lib/agent-timeline.ts \
+      "/home/operator/workspace/.agent-logs/$_agent.ndjson" "$@"
     ;;
   up-all)
     # Bring up forge + the search/monitoring overlays together. The force-recreate ensures the

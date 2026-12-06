@@ -292,6 +292,8 @@ COPY --chown=operator:operator mcp-servers/ /home/operator/mcp-servers/
 RUN cd /home/operator/mcp-servers && bun install --frozen-lockfile \
     && chown -R operator:operator /home/operator/mcp-servers \
     && echo "MCP servers installed"
+# Agent-activity timeline renderer (used by ./forge timeline).
+COPY --chown=operator:operator scripts/agent-timeline.ts /home/operator/.local/lib/agent-timeline.ts
 COPY config/motd.txt     /etc/motd
 COPY config/opencode.json /home/operator/.opencode-template.json
 # Shipped opencode agents: the multi-model `research` orchestrator + its GLM/DeepSeek subagents.

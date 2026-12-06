@@ -108,6 +108,15 @@ Every AI agent's activity is logged by default: model input/output, tool calls, 
 file per agent). It's powered by [numbat](https://github.com/perplexityai/numbat), which ships in
 every build and is wired for all agents at container start.
 
+Render a log as a readable, session-grouped timeline (prompts, tool calls, replies, with subagent
+labels):
+
+```bash
+./forge timeline                 # opencode's log, concise view
+./forge timeline opencode --full # include reasoning, file reads, and tool results
+./forge timeline claude          # a different agent's log
+```
+
 ```bash
 # on the host, after a session
 ls ./workspace/.agent-logs/        # opencode.ndjson, pi.ndjson (omp), claude.ndjson, codex.ndjson
