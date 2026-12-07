@@ -88,7 +88,7 @@ agent-forge is a **containment boundary**: it contains the blast radius of runni
 - **Supply chain:** the [package age gate](#package-age-gate-supply-chain-defense) blocks installs of packages published in the last 7 days.
 - **Data:** `.env` and `workspace/` are gitignored, and under `skills/` only the three curated public skills are tracked (your own skills stay ignored). OpenCode session history and cost/context stats persist in a named `opencode-data` volume across rebuilds; wipe it any time with `./forge wipe` (your `./workspace` files are untouched).
 
-- **Network Egress.** The container runs on the default bridge network, so anything inside it can reach the whole internet and your host LAN. Egress can be fully **logged** with the [Zeek overlay](#network-monitoring-zeek) (passive, protocol-aware).
+- **Network Egress:** The container runs on the default bridge network, so anything inside it can reach the whole internet and your host LAN. Egress can be fully **logged** with the [Zeek overlay](#network-monitoring-zeek) (passive, protocol-aware).
 
 
 ### Request hygiene
