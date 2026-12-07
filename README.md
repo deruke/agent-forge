@@ -2,7 +2,7 @@
 
 A Docker based containment environment for cyber security operators, agent-forge's goal is to contain the blast radius of powerful tools and fallible AI agents instead of running them straight on your host. Ships OpenCode, Claude Code, Codex, Oh My Pi, and optionally Hermes.
 
-Built for operators who want AI-assisted pentesting, incident response, and forensic analysis inside a containment boundary. It contains the blast radius of what runs inside it; it does not isolate a hostile agent. See [Security model](#security-model) for exactly what the boundary does and does not do.
+Built for operators who want AI-assisted pentesting, incident response, and forensic analysis inside a containment boundary. It contains the blast radius of what runs inside it. See [Security model](#security-model) for exactly what the boundary does and does not do.
 
 ### What's in the box
 
